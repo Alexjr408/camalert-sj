@@ -24,6 +24,7 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
 .screen{position:absolute;inset:0;display:none;flex-direction:column}
 .screen.show{display:flex}
 #map{position:absolute;inset:0;z-index:0;background:#0f141b}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(.85) contrast(.9) saturate(.6)}
 .leaflet-control-attribution{background:rgba(11,15,20,.7)!important;color:#667!important;font-size:9px}
 .leaflet-control-attribution a{color:#889!important}
 
@@ -292,7 +293,7 @@ document.querySelectorAll(".badge.cam").forEach(b=>b.innerHTML=camSvg);
 
 // ---------- MAP ----------
 const map=L.map("map",{zoomControl:false}).setView([37.305,-121.87],12);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{maxZoom:19,attribution:"© OpenStreetMap © CARTO"}).addTo(map);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 CAMS.forEach(c=>{
   c.m=L.marker([c.lat,c.lng],{icon:L.divIcon({className:"",html:`<div class="pin">${camSvg}</div>`,iconSize:[34,34],iconAnchor:[17,40],popupAnchor:[0,-36]})}).addTo(map);
   c.m.bindPopup(()=>`<b>${esc(c.street)}</b><br>${esc(c.near)} · ${esc(c.area)}<br><small>${statusOf(c)} · ${c.fixed?"Spot fixed by you":"Approximate spot"}</small>`);
