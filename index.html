@@ -198,7 +198,7 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:8px 0 4px}
     <div class="gl-h">How it works</div>
     <div class="gl"><ul>
       <li>San José is running a speed camera pilot allowed by California law (AB 645).</li>
-      <li>22 spots with 34 cameras start on Monday, Dec 14, 2026. About 11 more spots are expected in January.</li>
+      <li>The city lists 33 camera spots. 22 spots (34 cameras) start on Monday, Dec 14, 2026, and the other 11 are expected in January 2027.</li>
       <li>Cameras are on high-crash streets, often near schools, parks and senior centers.</li>
       <li>A camera records a car going 11 mph or more over the posted limit.</li>
     </ul></div>
@@ -218,10 +218,11 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:8px 0 4px}
     </div>
     <div class="gl-h">Sources</div>
     <div class="gl">
-      <div class="r"><a href="https://www.kqed.org/news/12105788/san-jose-launches-its-automated-speed-cameras-heres-where-theyll-be" target="_blank" rel="noopener">KQED, Dec 11, 2026: camera list and dates</a></div>
+      <div class="r"><a href="https://www.kqed.org/news/12105788/san-jose-launches-its-automated-speed-cameras-heres-where-theyll-be" target="_blank" rel="noopener">KQED, Dec 11, 2026: which 22 spots start Dec 14</a></div>
+      <div class="r"><a href="https://geo.sanjoseca.gov/server/rest/services/DOT/DOT_TrafficSignalsParkingOpsLayers/MapServer/26" target="_blank" rel="noopener">City of San José map data: all 33 camera spots</a></div>
       <div class="r"><a href="https://www.sanjoseca.gov/your-government/departments-offices/transportation/projects/speed-cameras-project" target="_blank" rel="noopener">City of San José: Speed Safety Cameras</a></div>
     </div>
-    <div class="foot">Pin spots are estimated from street descriptions and may be off by a block. You can fix them in Settings.</div>
+    <div class="foot">Pin spots come from the City of San José's official camera map. Each spot covers both directions of traffic.</div>
   </div>
 </div></div>
 
@@ -264,38 +265,50 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:8px 0 4px}
 <script>
 {
 // ---------- DATA ----------
-// Names: City of San José list as reported by KQED (Dec 11, 2026). Warnings start Dec 14, 2026.
-// lat/lng are HAND-PLACED ESTIMATES from the street description.
+// SOURCE: City of San José DOT GIS layer "Speed Safety Cameras"
+// https://geo.sanjoseca.gov/server/rest/services/DOT/DOT_TrafficSignalsParkingOpsLayers/MapServer/26 (read Dec 13, 2026)
+// phase 1 = among the 22 sites starting warnings Dec 14, 2026 (KQED, Dec 11, 2026); phase 2 = expected January 2027.
 // limit = posted speed limit in mph. null means not confirmed yet.
 const CAMS=[
-  ["Saratoga Ave","South of Country Ln","West San José",1,37.2985,-121.9800],
-  ["Saratoga Ave","South of Olga Dr","West San José",1,37.2905,-121.9870],
-  ["Blossom Hill Rd","Near Calpine St","South San José",2,37.2525,-121.8410],
-  ["McKee Rd","Between 34th St and McDonald Ave","East San José",3,37.3570,-121.8680],
-  ["Capitol Ave","South of Cropley Ave","Berryessa",4,37.4030,-121.8545],
-  ["Capitol Ave","Between McKee Rd and Alum Rock Ave","East San José",5,37.3675,-121.8380],
-  ["McKee Rd","Near Prairie View Ct","East San José",5,37.3760,-121.8250],
-  ["White Rd","Between Candler Ave and Sienna Dr","East San José",5,37.3690,-121.8205],
-  ["Curtner Ave","Between Lincoln and Celestine Aves","Willow Glen",6,37.2965,-121.8925],
-  ["Curtner Ave","Between Unified Way and Monterey Rd","Central San José",7,37.2925,-121.8625],
-  ["Tully Rd","Between Senter Rd and Galveston Ave","Central San José",7,37.3168,-121.8460],
-  ["Monterey Rd","South of Stauffer Blvd","Central San José",7,37.2945,-121.8605],
-  ["Monterey Rd","Between Fehren and Southside Drs","Central San José",7,37.3050,-121.8665],
-  ["Tully Rd","Between Quimby Rd and Eastridge Ln","Evergreen",8,37.3275,-121.8140],
-  ["Quimby Rd","Between Sand Point and Gavilan Drs","Evergreen",8,37.3290,-121.7960],
-  ["White Rd","Near Cunningham Ave","Evergreen",8,37.3400,-121.8035],
-  ["Branham Ln","West of Sutcliff Ave","Cambrian",9,37.2590,-121.9040],
-  ["Camden Ave","Between Lancaster Dr and Lencar Way","Cambrian",9,37.2620,-121.9230],
-  ["Hillsdale Ave","Between Meridian and Jarvis Aves","Cambrian",9,37.2760,-121.9050],
-  ["Blossom Hill Rd","East of Shadowcrest Way","Almaden",10,37.2510,-121.8650],
-  ["Camden Ave","Near Creek Bank Ct","Almaden",10,37.2440,-121.8970],
-  ["Santa Teresa Blvd","Near Ashburton Dr","Santa Teresa",10,37.2360,-121.8420],
-].map(([street,near,area,d,lat,lng],i)=>({i,street,near,area,d,lat,lng,limit:null,start:"2026-12-14"}));
+  ["#26","Saratoga Ave","near Los Felice Dr","West San José",1,37.296707,-121.986309,"NB/SB",1],
+  ["#27","Saratoga Ave","near Borina Dr","West San José",1,37.309671,-121.97742,"NB/SB",1],
+  ["#3","Blossom Hill Rd","near Park Ln","South San José",2,37.251492,-121.812014,"EB/WB",1],
+  ["#17","McKee Rd","near Ann Darling Dr","Central San José",3,37.357065,-121.862242,"EB/WB",1],
+  ["#7","N Capitol Ave","near Via Cinco de Mayo","North San José",4,37.401416,-121.879178,"NB/SB",1],
+  ["#8","N Capitol Ave","near Madden Ave","East San José",5,37.36557,-121.838489,"NB/SB",1],
+  ["#16","McKee Rd","near Giovanni Ct","East San José",5,37.372163,-121.839947,"EB/WB",1],
+  ["#30","White Rd","near Sienna Dr","East San José",5,37.351934,-121.81532,"NB/SB",1],
+  ["#9a","Curtner Ave","near Celestine Ave","Willow Glen",6,37.290607,-121.885555,"EB/WB",1],
+  ["#10","Curtner Ave","near Communications Hill Blvd","Central San José",7,37.299385,-121.867549,"EB/WB",1],
+  ["#11","Tully Rd","near La Ragione Ave","Central San José",7,37.310155,-121.84428,"EB/WB",1],
+  ["#20","Monterey Rd","near Stauffer Blvd","Central San José",7,37.306546,-121.864107,"NB/SB",1],
+  ["#21","Monterey Rd","near Southside Dr","Central San José",7,37.285471,-121.842966,"NB/SB",1],
+  ["#12","Tully Rd","near Eastridge","Evergreen",8,37.327256,-121.818649,"EB/WB",1],
+  ["#23","Quimby Rd","near Smithers Dr","Evergreen",8,37.325037,-121.803389,"EB/WB",1],
+  ["#31","White Rd","near Cunningham Park","Evergreen",8,37.34191,-121.806274,"NB/SB",1],
+  ["#5","Branham Ln","near Sutcliff Ave","Cambrian",9,37.25739,-121.894371,"EB/WB",1],
+  ["#6","Camden Ave","near Nelson Way","Cambrian",9,37.257757,-121.916341,"NB/SB",1],
+  ["#14","Hillsdale Ave","near San Clemente Ave","Cambrian",9,37.269181,-121.900148,"EB/WB",1],
+  ["#4","Blossom Hill Rd","near Shadowcrest Way","Almaden & Santa Teresa",10,37.250612,-121.842802,"EB/WB",1],
+  ["#19","Camden Ave","near Redmond Ave","Almaden & Santa Teresa",10,37.222816,-121.855357,"EB/WB",1],
+  ["#24","Santa Teresa Blvd","near Ashburton Dr","Almaden & Santa Teresa",10,37.236923,-121.813793,"EB/WB",1],
+  ["#1","Alum Rock Ave","near Kentucky Pl","East San José",5,37.353916,-121.853241,"EB/WB",2],
+  ["#2","E Santa Clara St","at Roosevelt Park","Central San José",3,37.343662,-121.874799,"EB/WB",2],
+  ["#9","N 1st St","near Innovation Dr","North San José",4,37.399886,-121.937966,"NB/SB",2],
+  ["#13","Tully Rd","near Coconut Dr","Evergreen",8,37.336343,-121.796587,"EB/WB",2],
+  ["#15","S Jackson Ave","near Kammerer Ave","East San José",5,37.353974,-121.839202,"NB/SB",2],
+  ["#18","McLaughlin Ave","near Cheswick Dr","Central San José",7,37.309709,-121.831263,"NB/SB",2],
+  ["#22","Monterey Rd","near Grandwell Way","South San José",2,37.250797,-121.794339,"NB/SB",2],
+  ["#25","Santa Teresa Blvd","near Cheltenham Pl","Almaden & Santa Teresa",10,37.222363,-121.76347,"NB/SB",2],
+  ["#28","Story Rd","near McCreery Ave","East San José",5,37.343914,-121.837175,"EB/WB",2],
+  ["#29","Story Rd","near Coyote Creek","Central San José",7,37.326719,-121.863236,"EB/WB",2],
+  ["#32","White Rd","near Westgrove Ln","Evergreen",8,37.318049,-121.79408,"NB/SB",2],
+].map(([no,street,near,area,d,lat,lng,dir,phase],i)=>({i,no,street,near:near[0].toUpperCase()+near.slice(1),area,d,lat,lng,dir,phase,limit:null,start:phase===1?"2026-12-14":"2027-01-31"}));
 
 // ---------- STORAGE ----------
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const prefs=Object.assign({dist:300,sound:true,vibe:true},store.get("prefs",{}));prefs.drag=false;
-const fixes=store.get("camFixes",{});
+const fixes=store.get("camFixes2",{});
 CAMS.forEach(c=>{if(fixes[c.i]){c.lat=fixes[c.i][0];c.lng=fixes[c.i][1];c.fixed=true;}});
 
 const $=id=>document.getElementById(id);
@@ -303,7 +316,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const now=new Date();
 const todayStr=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
 const live=c=>todayStr>=c.start;
-const statusOf=c=>live(c)?"Warning period":"Starts Dec 14";
+const statusOf=c=>c.phase===2?"Coming in January":live(c)?"Warning period":"Starts Dec 14";
 const camSvg='<svg viewBox="0 0 24 24"><path d="M9 4h6l1.5 2H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3.5zm3 4.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z" fill="#fff"/></svg>';
 document.querySelectorAll(".cam").forEach(b=>b.innerHTML=camSvg);
 
@@ -352,22 +365,22 @@ function applyTheme(){
 }
 map.on("style.load",()=>{applyTheme();addLayers();});
 darkMQ.addEventListener?.("change",()=>map.isStyleLoaded()&&applyTheme());
-function camImg(){const d=devicePixelRatio>1?2:1,S=26*d,cv=document.createElement("canvas");cv.width=cv.height=S;const x=cv.getContext("2d");x.scale(d,d);
-  x.beginPath();x.arc(13,13,11.5,0,7);x.fillStyle="#fff";x.fill();x.beginPath();x.arc(13,13,9.5,0,7);x.fillStyle="#FF7A1A";x.fill();
-  x.fillStyle="#fff";x.beginPath();x.roundRect(7.5,10,11,7.5,1.5);x.fill();x.fillRect(10.5,8.5,5,2);x.beginPath();x.arc(13,13.8,2.3,0,7);x.fillStyle="#FF7A1A";x.fill();
+function camImg(col){col=col||"#FF7A1A";const d=devicePixelRatio>1?2:1,S=26*d,cv=document.createElement("canvas");cv.width=cv.height=S;const x=cv.getContext("2d");x.scale(d,d);
+  x.beginPath();x.arc(13,13,11.5,0,7);x.fillStyle="#fff";x.fill();x.beginPath();x.arc(13,13,9.5,0,7);x.fillStyle=col;x.fill();
+  x.fillStyle="#fff";x.beginPath();x.roundRect(7.5,10,11,7.5,1.5);x.fill();x.fillRect(10.5,8.5,5,2);x.beginPath();x.arc(13,13.8,2.3,0,7);x.fillStyle=col;x.fill();
   return{img:x.getImageData(0,0,S,S),ratio:d};}
-const geo=()=>({type:"FeatureCollection",features:shown().map(c=>({type:"Feature",properties:{i:c.i},geometry:{type:"Point",coordinates:[c.lng,c.lat]}}))});
+const geo=()=>({type:"FeatureCollection",features:shown().map(c=>({type:"Feature",properties:{i:c.i,p:c.phase},geometry:{type:"Point",coordinates:[c.lng,c.lat]}}))});
 function addLayers(){
   if(map.getSource("cams"))return;
-  const ci=camImg();if(!map.hasImage("cam"))map.addImage("cam",ci.img,{pixelRatio:ci.ratio});
+  const ci=camImg(),c2=camImg("#8E8E93");if(!map.hasImage("cam"))map.addImage("cam",ci.img,{pixelRatio:ci.ratio});if(!map.hasImage("cam2"))map.addImage("cam2",c2.img,{pixelRatio:c2.ratio});
   map.addSource("cams",{type:"geojson",data:geo(),cluster:true,clusterRadius:38,clusterMaxZoom:13});
   map.addLayer({id:"clusters",type:"circle",source:"cams",filter:["has","point_count"],paint:{"circle-color":"#FF7A1A","circle-radius":["step",["get","point_count"],14,5,17,10,20],"circle-stroke-width":2.5,"circle-stroke-color":"#fff"}});
   map.addLayer({id:"count",type:"symbol",source:"cams",filter:["has","point_count"],layout:{"text-field":["get","point_count_abbreviated"],"text-font":["Noto Sans Bold"],"text-size":13,"text-allow-overlap":true},paint:{"text-color":"#fff"}});
-  map.addLayer({id:"cam",type:"symbol",source:"cams",filter:["!",["has","point_count"]],layout:{"icon-image":"cam","icon-allow-overlap":true,"icon-ignore-placement":true}});
+  map.addLayer({id:"cam",type:"symbol",source:"cams",filter:["!",["has","point_count"]],layout:{"icon-image":["case",["==",["get","p"],2],"cam2","cam"],"icon-allow-overlap":true,"icon-ignore-placement":true}});
 }
 map.on("load",addLayers);map.on("styledata",()=>{if(map.isStyleLoaded())addLayers();});
 const popup=new maplibregl.Popup({offset:14,closeButton:false,maxWidth:"260px"});
-function openCam(c){popup.setLngLat([c.lng,c.lat]).setHTML(`<b>${esc(c.street)}</b><br>${esc(c.near)}<br><small>${esc(c.area)} · ${statusOf(c)} · ${c.fixed?"spot fixed by you":"approximate spot"}</small>`).addTo(map);}
+function openCam(c){popup.setLngLat([c.lng,c.lat]).setHTML(`<b>${esc(c.street)}</b><br>${esc(c.near)}<br><small>${esc(c.area)} · ${statusOf(c)} · ${c.fixed?"spot moved by you":"both directions"}</small>`).addTo(map);}
 map.on("click","cam",e=>openCam(CAMS[e.features[0].properties.i]));
 map.on("click","clusters",e=>{map.easeTo({center:e.features[0].geometry.coordinates,zoom:map.getZoom()+2});});
 ["cam","clusters"].forEach(l=>{map.on("mouseenter",l,()=>map.getCanvas().style.cursor="pointer");map.on("mouseleave",l,()=>map.getCanvas().style.cursor="");});
@@ -379,7 +392,7 @@ function setDragMode(on){
   if(map.getLayer("cam"))["cam","clusters","count"].forEach(l=>map.setLayoutProperty(l,"visibility",on?"none":"visible"));
   if(!on)return;
   CAMS.forEach(c=>{const el=document.createElement("div");el.className="dpin";const m=new maplibregl.Marker({element:el,draggable:true}).setLngLat([c.lng,c.lat]).addTo(map);
-    m.on("dragend",()=>{const p=m.getLngLat();c.lat=p.lat;c.lng=p.lng;c.fixed=true;fixes[c.i]=[p.lat,p.lng];store.set("camFixes",fixes);refreshCams();});dragMarkers.push(m);});
+    m.on("dragend",()=>{const p=m.getLngLat();c.lat=p.lat;c.lng=p.lng;c.fixed=true;fixes[c.i]=[p.lat,p.lng];store.set("camFixes2",fixes);refreshCams();});dragMarkers.push(m);});
 }
 const meEl=document.createElement("div");meEl.className="me";
 const me=new maplibregl.Marker({element:meEl});let meOn=false;
@@ -396,7 +409,7 @@ const sheet=$("sheet");
 const snaps=()=>{const H=sheet.offsetHeight,peek=$("sheetTop").offsetHeight+6+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sb"))||0);return{peek,half:Math.min(H,Math.round(innerHeight*.46)),full:H};};
 let snap="half";
 function setSnap(s){snap=s;sheet.classList.toggle("peek",s==="peek");const v=snaps()[s];document.documentElement.style.setProperty("--peek",v+"px");sheet.style.transform="";}
-function shown(){const q=$("q").value.toLowerCase();return CAMS.filter(c=>(filt==="all"||c.area===filt)&&(c.street+" "+c.near+" "+c.area).toLowerCase().includes(q));}
+function shown(){const q=$("q").value.toLowerCase();return CAMS.filter(c=>(filt==="all"||(filt==="p1"?c.phase===1:filt==="p2"?c.phase===2:c.area===filt))&&(c.street+" "+c.near+" "+c.area).toLowerCase().includes(q));}
 (function drag(){
   let y0=null,base=0,moved=false;
   const start=e=>{if(e.target.closest("input,button"))return;y0=e.clientY;base=snaps()[snap];moved=false;sheet.classList.add("dragging");sheet.setPointerCapture&&sheet.setPointerCapture(e.pointerId);};
@@ -414,15 +427,16 @@ addEventListener("resize",()=>setSnap(snap));
 
 // ---------- LIST ----------
 let filt="all";
-const areas=["all",...new Set(CAMS.map(c=>c.area))];
+const areas=["all","p1","p2",...new Set(CAMS.map(c=>c.area))];
+const chipName={all:"All 33",p1:"On Dec 14 (22)",p2:"January (11)"};
 function render(){
-  $("chips").innerHTML=areas.map(a=>`<button class="chip ${filt===a?"on":""}" data-f="${esc(a)}">${a==="all"?"All":esc(a)}</button>`).join("");
+  $("chips").innerHTML=areas.map(a=>`<button class="chip ${filt===a?"on":""}" data-f="${esc(a)}">${chipName[a]||esc(a)}</button>`).join("");
   const list=shown();
   refreshCams();
   const sorted=myPos?[...list].sort((a,b)=>distM(myPos,a)-distM(myPos,b)):list;
   $("listTitle").textContent=myPos?"Cameras Near You":"Cameras";
   $("count").textContent=list.length+" spots";
-  $("list").innerHTML=sorted.map(c=>`<div class="row" data-i="${c.i}"><div class="ico">${camSvg}</div><div class="t"><div><b>${esc(c.street)}</b><small>${esc(c.near)} · ${esc(c.area)}</small></div><span class="d">${myPos?fmtS(distM(myPos,c)):""}</span></div></div>`).join("")||`<div class="row"><small>No cameras match.</small></div>`;
+  $("list").innerHTML=sorted.map(c=>`<div class="row" data-i="${c.i}"><div class="ico">${camSvg}</div><div class="t"><div><b>${esc(c.street)}</b><small>${esc(c.near)} · ${esc(c.area)}</small><small style="color:${c.phase===2?"var(--mute)":"var(--brand)"};font-weight:600">${statusOf(c)}</small></div><span class="d">${myPos?fmtS(distM(myPos,c)):""}</span></div></div>`).join("")||`<div class="row"><small>No cameras match.</small></div>`;
 }
 document.addEventListener("click",e=>{
   const ch=e.target.closest(".chip");if(ch){filt=ch.dataset.f;render();fit(shown());}
@@ -432,7 +446,7 @@ document.addEventListener("click",e=>{
 });
 $("q").oninput=()=>render();
 const notice=(t,s)=>$("notice").innerHTML=`<div class="ico">${camSvg}</div><div><b>${t}</b><small>${s}</small></div>`;
-notice(CAMS.some(live)?"Warning period is on":"Cameras turn on Mon, Dec 14","22 spots, 34 cameras. $0 warnings first, tickets later. More spots in January.");
+notice(CAMS.some(live)?"Warning period is on":"Cameras turn on Mon, Dec 14","22 spots switch on first. 11 more spots in January. $0 warnings first, tickets later.");
 $("openGuide").onclick=()=>$("mGuide").classList.add("open");
 $("openSet").onclick=()=>$("mSet").classList.add("open");
 
@@ -448,7 +462,7 @@ function syncSettings(){
 $("dist").oninput=e=>{prefs.dist=+e.target.value;syncSettings();};
 document.querySelectorAll(".sw").forEach(s=>s.onclick=()=>{prefs[s.dataset.k]=!prefs[s.dataset.k];syncSettings();});
 $("dAudio").onclick=()=>{prefs.sound=!prefs.sound;syncSettings();};
-$("resetPins").onclick=()=>{store.set("camFixes",{});location.reload();};
+$("resetPins").onclick=()=>{store.set("camFixes2",{});location.reload();};
 
 // ---------- SOUND ----------
 let ac=null;
