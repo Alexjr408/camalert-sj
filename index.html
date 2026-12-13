@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111827">
+<title>CamAlert SJ</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: -apple-system, system-ui, sans-serif; background: #111827; color: #f9fafb; }
+  #map { position: absolute; inset: 0; }
+  .top { position: absolute; top: env(safe-area-inset-top, 0); left: 0; right: 0; z-index: 1000; padding: 10px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+  .pill { pointer-events: auto; background: rgba(17,24,39,.92); border-radius: 14px; padding: 10px 14px; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+  #status { flex: 1; font-size: 14px; line-height: 1.3; }
+  #status b { font-size: 16px; }
+  #alert { position: absolute; left: 10px; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 96px); z-index: 1001; background: #dc2626; color: #fff; border-radius: 16px; padding: 16px; font-size: 18px; font-weight: 700; text-align: center; display: none; box-shadow: 0 6px 24px rgba(220,38,38,.6); animation: pulse 1s infinite alternate; }
+  #alert small { display: block; font-weight: 500; font-size: 14px; margin-top: 4px; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.03); } }
+  .bottom { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); left: 10px; right: 10px; z-index: 1000; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  button { font: inherit; font-size: 15px; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 14px; background: #2563eb; color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+  button.alt { background: #374151; }
+  button.on { background: #16a34a; }
+  #start { position: absolute; inset: 0; z-index: 2000; background: #111827; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+  #start h1 { margin: 0 0 6px; font-size: 30px; }
+  #start p { color: #9ca3af; max-width: 340px; }
+  #start button { font-size: 18px; padding: 14px 22px; margin: 6px; }
+  .note { font-size: 12px; color: #6b7280; margin-top: 18px; max-width: 360px; }
+  #settings { position: absolute; z-index: 1500; left: 10px; right: 10px; bottom: 80px; background: rgba(17,24,39,.97); border-radius: 16px; padding: 16px; display: none; }
+  #settings label { display: block; margin: 8px 0; }
+  input[type=range] { width: 100%; }
+  .cam-icon { font-size: 22px; line-height: 22px; text-align: center; filter: drop-shadow(0 0 4px #ef4444); }
+  .me-icon { width: 18px; height: 18px; border-radius: 50%; background: #3b82f6; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(59,130,246,.3); }
+  .leaflet-popup-content { color: #111; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div id="start">
+  <h1>📸 CamAlert SJ</h1>
+  <p>Warns you when you get close to one of San José's speed safety cameras.</p>
+  <button id="goLive">Start with my location</button>
+  <button id="goDemo" class="alt">Try a demo drive</button>
+  <div class="note">Set it up before you drive. Don't use your phone while driving. Camera spots are approximate, so always follow the posted speed limit.</div>
+</div>
+
+<div class="top"><div id="status" class="pill">Getting ready…</div></div>
+<div id="alert"></div>
+<div id="settings">
+  <label>Warn me when a camera is within <b id="distLabel">300</b> m
+    <input id="dist" type="range" min="100" max="1000" step="50" value="300"></label>
+  <label><input id="sound" type="checkbox" checked> Beep</label>
+  <label><input id="vibe" type="checkbox" checked> Vibrate (Android only)</label>
+  <label><input id="drag" type="checkbox"> Let me move camera pins to fix their spot</label>
+  <button class="alt" id="resetPins">Reset camera pins</button>
+  <button class="alt" id="closeSettings">Close</button>
+</div>
+<div class="bottom">
+  <button id="follow" class="on">📍 Follow me</button>
+  <button id="openSettings" class="alt">⚙️ Settings</button>
+</div>
+
+<script>
+// Camera locations: names come from the City of San José list as reported by KQED (Dec 11, 2026).
+// Coordinates are ESTIMATES placed by hand from the street description. "phase" 1 = warnings start Dec 14, 2026.
+const CAMERAS = [
+  { name: "Saratoga Ave, south of Country Ln", d: 1, lat: 37.2985, lng: -121.9800 },
+  { name: "Saratoga Ave, south of Olga Dr", d: 1, lat: 37.2905, lng: -121.9870 },
+  { name: "Blossom Hill Rd, near Calpine St", d: 2, lat: 37.2525, lng: -121.8410 },
+  { name: "McKee Rd, between 34th St and McDonald Ave", d: 3, lat: 37.3570, lng: -121.8680 },
+  { name: "Capitol Ave, south of Cropley Ave", d: 4, lat: 37.4030, lng: -121.8545 },
+  { name: "Capitol Ave, between McKee Rd and Alum Rock Ave", d: 5, lat: 37.3675, lng: -121.8380 },
+  { name: "McKee Rd, near Prairie View Ct", d: 5, lat: 37.3760, lng: -121.8250 },
+  { name: "White Rd, between Candler Ave and Sienna Dr", d: 5, lat: 37.3690, lng: -121.8205 },
+  { name: "Curtner Ave, between Lincoln and Celestine Aves", d: 6, lat: 37.2965, lng: -121.8925 },
+  { name: "Curtner Ave, between Unified Way and Monterey Rd", d: 7, lat: 37.2925, lng: -121.8625 },
+  { name: "Tully Rd, between Senter Rd and Galveston Ave", d: 7, lat: 37.3168, lng: -121.8460 },
+  { name: "Monterey Rd, south of Stauffer Blvd", d: 7, lat: 37.2945, lng: -121.8605 },
+  { name: "Monterey Rd, between Fehren and Southside Drs", d: 7, lat: 37.3050, lng: -121.8665 },
+  { name: "Tully Rd, between Quimby Rd and Eastridge Ln", d: 8, lat: 37.3275, lng: -121.8140 },
+  { name: "Quimby Rd, between Sand Point and Gavilan Drs", d: 8, lat: 37.3290, lng: -121.7960 },
+  { name: "White Rd, near Cunningham Ave", d: 8, lat: 37.3400, lng: -121.8035 },
+  { name: "Branham Ln, west of Sutcliff Ave", d: 9, lat: 37.2590, lng: -121.9040 },
+  { name: "Camden Ave, between Lancaster Dr and Lencar Way", d: 9, lat: 37.2620, lng: -121.9230 },
+  { name: "Hillsdale Ave, between Meridian and Jarvis Aves", d: 9, lat: 37.2760, lng: -121.9050 },
+  { name: "Blossom Hill Rd, east of Shadowcrest Way", d: 10, lat: 37.2510, lng: -121.8650 },
+  { name: "Camden Ave, near Creek Bank Ct", d: 10, lat: 37.2440, lng: -121.8970 },
+  { name: "Santa Teresa Blvd, near Ashburton Dr", d: 10, lat: 37.2360, lng: -121.8420 },
+];
+
+// ---- saved pin fixes ----
+const saved = JSON.parse(localStorage.getItem("camFixes") || "{}");
+CAMERAS.forEach((c, i) => { if (saved[i]) { c.lat = saved[i][0]; c.lng = saved[i][1]; c.fixed = true; } });
+
+// ---- map ----
+const map = L.map("map", { zoomControl: false }).setView([37.31, -121.87], 12);
+L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+  maxZoom: 19, attribution: '© OpenStreetMap, © CARTO'
+}).addTo(map);
+
+const camIcon = L.divIcon({ className: "cam-icon", html: "📸", iconSize: [26, 26] });
+const markers = CAMERAS.map((c, i) => {
+  const m = L.marker([c.lat, c.lng], { icon: camIcon, draggable: false }).addTo(map);
+  const popup = () => `<b>${c.name}</b><br>Council District ${c.d}<br>` +
+    (c.fixed ? "Position fixed by you" : "<i>Approximate position</i>");
+  m.bindPopup(popup());
+  m.on("dragend", () => {
+    const p = m.getLatLng(); c.lat = p.lat; c.lng = p.lng; c.fixed = true;
+    saved[i] = [p.lat, p.lng]; localStorage.setItem("camFixes", JSON.stringify(saved));
+    m.setPopupContent(popup());
+  });
+  c.circle = L.circle([c.lat, c.lng], { radius: 300, color: "#ef4444", weight: 1, fillOpacity: 0.08 }).addTo(map);
+  m.on("drag", () => c.circle.setLatLng(m.getLatLng()));
+  return m;
+});
+
+const meMarker = L.marker([0, 0], { icon: L.divIcon({ className: "", html: '<div class="me-icon"></div>', iconSize: [18, 18] }) });
+
+// ---- settings ----
+let warnDist = +localStorage.getItem("warnDist") || 300;
+const $ = id => document.getElementById(id);
+$("dist").value = warnDist; $("distLabel").textContent = warnDist;
+CAMERAS.forEach(c => c.circle.setRadius(warnDist));
+$("dist").oninput = e => { warnDist = +e.target.value; $("distLabel").textContent = warnDist; localStorage.setItem("warnDist", warnDist); CAMERAS.forEach(c => c.circle.setRadius(warnDist)); };
+$("openSettings").onclick = () => $("settings").style.display = "block";
+$("closeSettings").onclick = () => $("settings").style.display = "none";
+$("drag").onchange = e => markers.forEach(m => e.target.checked ? m.dragging.enable() : m.dragging.disable());
+$("resetPins").onclick = () => { localStorage.removeItem("camFixes"); location.reload(); };
+let following = true;
+$("follow").onclick = () => { following = !following; $("follow").classList.toggle("on", following); };
+map.on("dragstart", () => { following = false; $("follow").classList.remove("on"); });
+
+// ---- distance math (haversine, meters) ----
+function distM(a, b) {
+  const R = 6371000, r = x => x * Math.PI / 180;
+  const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const ft = m => m < 300 ? Math.round(m * 3.281 / 10) * 10 + " ft" : (m / 1609.34).toFixed(1) + " mi";
+
+// ---- alerts ----
+let audioCtx = null;
+function beep() {
+  if (!$("sound").checked) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25, 0.5].forEach(t => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(0.3, audioCtx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + t + 0.2);
+      o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.2);
+    });
+  } catch (e) {}
+}
+const alerted = new Set();
+function onPosition(lat, lng, speedMps) {
+  const me = { lat, lng };
+  if (!map.hasLayer(meMarker)) meMarker.addTo(map);
+  meMarker.setLatLng([lat, lng]);
+  if (following) map.setView([lat, lng], Math.max(map.getZoom(), 15));
+
+  let nearest = null, nd = Infinity;
+  CAMERAS.forEach((c, i) => {
+    const d = distM(me, c);
+    if (d < nd) { nd = d; nearest = c; }
+    if (d <= warnDist && !alerted.has(i)) {
+      alerted.add(i); beep();
+      if ($("vibe").checked && navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    }
+    if (d > warnDist * 1.5) alerted.delete(i); // reset after you drive away
+  });
+
+  const speed = speedMps != null && !isNaN(speedMps) ? Math.round(speedMps * 2.237) + " mph · " : "";
+  $("status").innerHTML = `<b>${speed}Nearest camera ${ft(nd)}</b><br>${nearest.name}`;
+  const al = $("alert");
+  if (nd <= warnDist) {
+    al.innerHTML = `⚠️ Speed camera ahead: ${ft(nd)}<small>${nearest.name}. Check your speed.</small>`;
+    al.style.display = "block";
+  } else al.style.display = "none";
+}
+
+// ---- live GPS ----
+function startLive() {
+  $("start").style.display = "none";
+  beepUnlock();
+  if (!navigator.geolocation) { $("status").textContent = "This browser can't share location."; return; }
+  $("status").textContent = "Finding you… (allow location when asked)";
+  navigator.geolocation.watchPosition(
+    p => onPosition(p.coords.latitude, p.coords.longitude, p.coords.speed),
+    err => { $("status").textContent = "Location blocked or unavailable. Turn on Location for this browser, or try the demo."; },
+    { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 }
+  );
+}
+
+// ---- demo drive: down Camden Ave past two cameras, then Hillsdale ----
+function startDemo() {
+  $("start").style.display = "none";
+  beepUnlock();
+  const route = [
+    [37.2700, -121.9330], [37.2620, -121.9230], [37.2530, -121.9100], [37.2440, -121.8970],
+    [37.2480, -121.8880], [37.2600, -121.8900], [37.2700, -121.8990], [37.2760, -121.9050], [37.2800, -121.9100]
+  ];
+  // break the route into small steps (~25 m each)
+  const pts = [];
+  for (let i = 0; i < route.length - 1; i++) {
+    const a = { lat: route[i][0], lng: route[i][1] }, b = { lat: route[i + 1][0], lng: route[i + 1][1] };
+    const n = Math.max(1, Math.round(distM(a, b) / 25));
+    for (let k = 0; k < n; k++) pts.push([a.lat + (b.lat - a.lat) * k / n, a.lng + (b.lng - a.lng) * k / n]);
+  }
+  let i = 0;
+  setInterval(() => { const p = pts[i % pts.length]; onPosition(p[0], p[1], 15.6); i++; }, 300);
+}
+function beepUnlock() { // iPhones only allow sound after a tap
+  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch (e) {}
+}
+$("goLive").onclick = startLive;
+$("goDemo").onclick = startDemo;
+</script>
+</body>
+</html>
