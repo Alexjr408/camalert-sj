@@ -308,11 +308,50 @@ const camSvg='<svg viewBox="0 0 24 24"><path d="M9 4h6l1.5 2H20a2 2 0 0 1 2 2v10
 document.querySelectorAll(".cam").forEach(b=>b.innerHTML=camSvg);
 
 // ---------- MAP ----------
-const dark=matchMedia("(prefers-color-scheme: dark)").matches;
-const map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/"+(dark?"dark":"liberty"),center:[-121.87,37.29],zoom:10.6,attributionControl:{compact:true},pitchWithRotate:true,dragRotate:true});
-map.touchZoomRotate.enableRotation();
-let styleTries=0;
-map.on("error",e=>{if(!map.isStyleLoaded()&&styleTries++===0&&dark)map.setStyle("https://tiles.openfreemap.org/styles/positron");});
+const darkMQ=matchMedia("(prefers-color-scheme: dark)");
+const map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:[-121.87,37.29],zoom:10.6,attributionControl:{compact:true}});
+// ---- Apple Maps-like colors, painted on top of the free OpenFreeMap "liberty" style ----
+const THEMES={
+  light:{bg:"#F5F3EF",park:"#D3EBC7",wood:"#C9E5BD",water:"#9CCEF3",waterLabel:"#3F7FBF",sand:"#F2EAD3",hospital:"#F7E3E3",school:"#F0EBDE",air:"#E7E5E1",bldg:"#E8E5E0",
+    hwy:"#F8D16B",hwyCase:"#E0AC48",major:"#FFFFFF",majorCase:"#D8D3CB",minor:"#FFFFFF",minorCase:"#E3DFD8",rail:"#D3D0CB",text:"#3A3A3C",road:"#6B6B6E",halo:"#FFFFFF",poi:"#7A7A7E",border:"#C6C1D6"},
+  dark:{bg:"#242426",park:"#22332A",wood:"#20302A",water:"#1D3A57",waterLabel:"#7FA9D6",sand:"#33302A",hospital:"#3A2A2D",school:"#2F2D2A",air:"#2E2E31",bldg:"#323235",
+    hwy:"#9A7740",hwyCase:"#6E5730",major:"#55555A",majorCase:"#2E2E31",minor:"#434347",minorCase:"#2B2B2E",rail:"#3B3B3F",text:"#E5E5EA",road:"#B8B8BE",halo:"#1C1C1E",poi:"#9A9AA0",border:"#55526A"}
+};
+function applyTheme(){
+  const T=THEMES[darkMQ.matches?"dark":"light"];
+  const set=(id,k,v)=>{try{map.setPaintProperty(id,k,v)}catch(e){}};
+  const vis=(id,v)=>{try{map.setLayoutProperty(id,"visibility",v)}catch(e){}};
+  (map.getStyle().layers||[]).forEach(l=>{
+    const id=l.id,t=l.type;
+    if(id==="cam"||id==="clusters"||id==="count")return;
+    if(t==="raster"||/hatching|one_way|road_area_pattern|path_pedestrian|park_outline|poi_r20|landcover_ice|landcover_wetland|landuse_pitch|landuse_track/.test(id))return vis(id,"none");
+    if(t==="background")return set(id,"background-color",T.bg);
+    if(t==="fill"||t==="fill-extrusion"){
+      const c=/park|grass|cemetery/.test(id)?T.park:/wood/.test(id)?T.wood:/water/.test(id)?T.water:/sand/.test(id)?T.sand:/hospital/.test(id)?T.hospital:/school/.test(id)?T.school:/aeroway/.test(id)?T.air:/building/.test(id)?T.bldg:/residential/.test(id)?T.bg:null;
+      if(!c)return;
+      if(t==="fill"){set(id,"fill-color",c);set(id,"fill-opacity",1);if(/building/.test(id))set(id,"fill-outline-color",c);}
+      else{set(id,"fill-extrusion-color",c);set(id,"fill-extrusion-opacity",.75);}
+      return;
+    }
+    if(t==="line"){
+      if(/waterway/.test(id))return set(id,"line-color",T.water);
+      if(/boundary/.test(id))return set(id,"line-color",T.border);
+      if(/rail/.test(id))return set(id,"line-color",T.rail);
+      if(/aeroway/.test(id))return set(id,"line-color",T.air);
+      const cas=/casing/.test(id);
+      const c=/motorway/.test(id)?(cas?T.hwyCase:T.hwy):/trunk_primary/.test(id)?(cas?T.majorCase:T.major):(cas?T.minorCase:T.minor);
+      set(id,"line-color",c);
+      if(/^tunnel/.test(id))set(id,"line-opacity",.55);
+      return;
+    }
+    if(t==="symbol"){
+      const c=/water/.test(id)?T.waterLabel:/^highway-name/.test(id)?T.road:/^poi|airport/.test(id)?T.poi:T.text;
+      set(id,"text-color",c);set(id,"text-halo-color",T.halo);set(id,"text-halo-width",1.4);set(id,"text-halo-blur",.4);
+    }
+  });
+}
+map.on("style.load",()=>{applyTheme();addLayers();});
+darkMQ.addEventListener?.("change",()=>map.isStyleLoaded()&&applyTheme());
 function camImg(){const d=devicePixelRatio>1?2:1,S=26*d,cv=document.createElement("canvas");cv.width=cv.height=S;const x=cv.getContext("2d");x.scale(d,d);
   x.beginPath();x.arc(13,13,11.5,0,7);x.fillStyle="#fff";x.fill();x.beginPath();x.arc(13,13,9.5,0,7);x.fillStyle="#FF7A1A";x.fill();
   x.fillStyle="#fff";x.beginPath();x.roundRect(7.5,10,11,7.5,1.5);x.fill();x.fillRect(10.5,8.5,5,2);x.beginPath();x.arc(13,13.8,2.3,0,7);x.fillStyle="#FF7A1A";x.fill();
