@@ -4,253 +4,268 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0B0F14">
+<meta name="apple-mobile-web-app-title" content="CamAlert">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>CamAlert SJ</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 :root{
-  --bg:#0B0F14; --card:#151B23; --card2:#1D2530; --line:#26303C;
-  --ink:#F2F5F8; --mute:#8A96A6; --brand:#FF7A1A; --brand2:#FFB020;
-  --danger:#F23D4F; --ok:#2BD47D; --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  color-scheme:light dark;
+  --brand:#FF7A1A; --danger:#FF3B30; --ok:#34C759; --blue:#0A84FF;
+  --glass:rgba(250,250,252,.82); --solid:#fff; --fill:rgba(118,118,128,.12); --fill2:rgba(118,118,128,.2);
+  --ink:#000; --mute:rgba(60,60,67,.6); --sep:rgba(60,60,67,.18); --group:#F2F2F7;
+  --tiles:saturate(.55) brightness(1.02);
+  --shadow:0 2px 14px rgba(0,0,0,.16);
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
 }
+@media (prefers-color-scheme:dark){:root{
+  --glass:rgba(30,30,32,.82); --solid:#1C1C1E; --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.32);
+  --ink:#fff; --mute:rgba(235,235,245,.6); --sep:rgba(84,84,88,.6); --group:#000;
+  --tiles:invert(1) hue-rotate(185deg) brightness(.8) contrast(.92) saturate(.5);
+  --shadow:0 2px 14px rgba(0,0,0,.5);
+}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,-apple-system,system-ui,sans-serif;overflow:hidden}
-h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif}
-button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
-.screen{position:absolute;inset:0;display:none;flex-direction:column}
-.screen.show{display:flex}
-#map{position:absolute;inset:0;z-index:0;background:#0f141b}
-.leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) brightness(.85) contrast(.9) saturate(.6)}
-.leaflet-control-attribution{background:rgba(11,15,20,.7)!important;color:#667!important;font-size:9px}
-.leaflet-control-attribution a{color:#889!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--group);color:var(--ink);font:17px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+#map{position:absolute;inset:0;background:var(--group)}
+.leaflet-tile-pane{filter:var(--tiles)}
+.leaflet-control-attribution{background:transparent!important;color:var(--mute)!important;font-size:9px}
+.leaflet-control-attribution a{color:var(--mute)!important}
+.leaflet-bottom{bottom:var(--peek,0px)}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8)}
 
-.topbar{position:absolute;z-index:500;left:0;right:0;top:0;padding:calc(var(--safe-t) + 10px) 12px 8px;background:linear-gradient(#0B0F14 60%,transparent)}
-.brandrow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.brandrow h1{margin:0;font-size:22px;letter-spacing:-.3px}
-.brandrow h1 span{color:var(--brand)}
-.logo{width:34px;height:34px}
-.search{display:flex;gap:8px}
-.search input{flex:1;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font-size:16px;outline:none}
-.search input:focus{border-color:var(--brand)}
-.iconbtn{width:44px;height:44px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:18px;color:var(--brand)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+/* floating controls */
+.brandpill{position:absolute;z-index:500;top:calc(var(--st) + 10px);left:12px;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:14px;box-shadow:var(--shadow);font-weight:700;font-size:16px}
+.brandpill svg{width:28px;height:28px}
+.brandpill span{color:var(--brand)}
+.ctrls{position:absolute;z-index:500;top:calc(var(--st) + 10px);right:12px;display:flex;flex-direction:column;gap:10px}
+.cgroup{border-radius:12px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.cgroup button{width:46px;height:46px;display:grid;place-items:center;color:var(--blue)}
+.cgroup button+button{border-top:1px solid var(--sep)}
+.cgroup svg{width:22px;height:22px}
+
+/* bottom sheet */
+#sheet{position:absolute;z-index:700;left:0;right:0;bottom:0;height:calc(100% - var(--st) - 54px);border-radius:14px 14px 0 0;box-shadow:0 -2px 20px rgba(0,0,0,.14);transform:translateY(calc(100% - var(--peek)));transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;touch-action:none}
+#sheet.dragging{transition:none}
+.grab{padding:6px 0 4px;display:flex;justify-content:center}
+.grab i{width:36px;height:5px;border-radius:3px;background:var(--fill2)}
+.shead{padding:2px 16px 10px}
+.search{display:flex;align-items:center;gap:6px;height:38px;border-radius:10px;background:var(--fill);padding:0 8px;color:var(--mute)}
+.search svg{width:18px;height:18px;flex:none}
+.search input{flex:1;border:0;background:none;outline:none;font:inherit;font-size:17px;color:var(--ink);height:100%}
+.search input::placeholder{color:var(--mute)}
+.actions{display:flex;gap:10px;margin-top:12px}
+.act{flex:1;height:50px;border-radius:12px;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
+.act.primary{background:var(--brand);color:#fff}
+.act.sec{background:var(--fill);color:var(--brand)}
+.act svg{width:20px;height:20px}
+.sbody{flex:1;overflow-y:auto;padding:0 16px calc(var(--sb) + 20px);touch-action:pan-y;overscroll-behavior:contain}
+.notice{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:var(--fill);margin:4px 0 14px}
+.notice b{display:block;font-size:15px}
+.notice small{display:block;color:var(--mute);font-size:13px}
+.ico{flex:none;width:34px;height:34px;border-radius:50%;background:var(--brand);display:grid;place-items:center}
+.ico svg{width:18px;height:18px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 6px}
+.sec-h h2{font-size:20px;margin:0;font-weight:700}
+.sec-h small{color:var(--mute);font-size:15px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--mute)}
-.chip.on{background:var(--brand);border-color:var(--brand);color:#140800}
-.notice{margin-top:10px;display:flex;gap:10px;align-items:center;background:rgba(21,27,35,.95);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.notice b{display:block;font-size:14px}
-.notice small{color:var(--mute);font-size:12.5px}
-.badge{flex:none;width:36px;height:36px;border-radius:11px;background:var(--brand);display:grid;place-items:center}
-.badge svg{width:55%;height:55%}
-.bottomdock{position:absolute;z-index:500;left:12px;right:12px;bottom:calc(var(--safe-b) + 84px)}
-.cta{width:100%;height:56px;border-radius:16px;background:var(--brand);color:#140800;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 8px 28px rgba(255,122,26,.35)}
-.link{display:block;margin:8px auto 0;color:var(--brand2);font-weight:600;font-size:15px;padding:6px;background:rgba(11,15,20,.75);border-radius:10px}
+.chip{flex:none;padding:6px 12px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:600}
+.chip.on{background:var(--brand);color:#fff}
+.list{background:var(--solid);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px;cursor:pointer}
+.row+.row .t{border-top:1px solid var(--sep)}
+.row .t{flex:1;display:flex;align-items:center;gap:8px;padding:2px 0;margin:-10px 0;padding:10px 0}
+.row .t div{flex:1}
+.row b{display:block;font-weight:600;font-size:17px}
+.row small{display:block;color:var(--mute);font-size:14px}
+.row .d{color:var(--mute);font-size:15px;white-space:nowrap}
 
-.tabs{position:absolute;z-index:900;left:12px;right:12px;bottom:calc(var(--safe-b) + 10px);height:64px;border-radius:22px;background:rgba(21,27,35,.96);border:1px solid var(--line);display:flex;padding:6px}
-.tab{flex:1;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;color:var(--mute)}
-.tab svg{width:22px;height:22px}
-.tab.on{background:var(--card2);color:var(--brand)}
+/* modal sheets (guide, settings) */
+.modal{position:absolute;z-index:1200;inset:0;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,0);pointer-events:none;transition:background .3s}
+.modal.open{background:rgba(0,0,0,.3);pointer-events:auto}
+.mcard{height:calc(100% - var(--st) - 14px);background:var(--group);border-radius:14px 14px 0 0;transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+.modal.open .mcard{transform:none}
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 8px}
+.mhead h2{margin:0;font-size:28px;font-weight:700}
+.x{width:30px;height:30px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--mute);font-weight:700}
+.mbody{flex:1;overflow-y:auto;padding:4px 16px calc(var(--sb) + 30px)}
+.gl{background:var(--solid);border-radius:12px;padding:4px 16px;margin:8px 0 22px}
+.gl-h{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.2px;margin:0 16px}
+.gl p,.gl li{font-size:16px;line-height:1.4}
+.gl ul{padding-left:18px;margin:10px 0}
+.gl li{margin:6px 0}
+.gl .r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0}
+.gl .r+.r{border-top:1px solid var(--sep)}
+.gl .r small{display:block;color:var(--mute);font-size:13px}
+.gl a{color:var(--blue);text-decoration:none}
+.fine b{color:var(--brand);font-size:17px}
+.foot{font-size:13px;color:var(--mute);margin:-14px 16px 22px}
+.sw{flex:none;width:51px;height:31px;border-radius:99px;background:var(--fill2);position:relative;transition:.2s}
+.sw:after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:.2s}
+.sw.on{background:var(--ok)}
+.sw.on:after{left:22px}
+.tbtn{color:var(--blue);font-size:17px}
+input[type=range]{width:100%;accent-color:var(--brand);margin:8px 0 4px}
 
-.page{flex:1;overflow-y:auto;padding:calc(var(--safe-t) + 14px) 14px calc(var(--safe-b) + 96px)}
-.page h2{font-size:32px;margin:6px 0 12px;letter-spacing:-.5px}
-.row{display:flex;gap:12px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);cursor:pointer}
-.row .badge{width:42px;height:42px;border-radius:13px}
-.row .t{flex:1}
-.row b{display:block;font-size:17px}
-.row small{display:block;color:var(--mute);font-size:13.5px}
-.status{font-size:12.5px;font-weight:600;color:var(--brand2)}
-.status:before{content:"● "}
-.dist{color:var(--mute);font-size:14px;white-space:nowrap}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
-.card h3{margin:0 0 8px;font-size:17px}
-.card ul{margin:0;padding-left:18px;color:#C9D1DB}
-.card li{margin:5px 0}
-.callout{margin-top:10px;background:var(--card2);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600}
-.fines div{display:flex;gap:14px;padding:6px 0;border-bottom:1px solid var(--line)}
-.fines div:last-child{border:0}
-.fines b{width:56px;font-family:"Space Grotesk";font-size:18px;color:var(--brand)}
-.src a{color:var(--brand2)}
-.set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
-.set:last-child{border:0}
-.set small{display:block;color:var(--mute);font-size:13px}
-input[type=range]{width:100%;accent-color:var(--brand);margin-top:10px}
-.switch{flex:none;width:52px;height:32px;border-radius:99px;background:var(--line);position:relative;transition:.2s}
-.switch:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
-.switch.on{background:var(--brand)}
-.switch.on:after{left:23px}
-.btn2{height:44px;padding:0 16px;border-radius:12px;background:var(--card2);font-weight:600}
-
-#drive{z-index:950;pointer-events:none}
+/* drive mode */
+#drive{position:absolute;inset:0;z-index:900;pointer-events:none;display:none}
+#drive.show{display:block}
 #drive>*{pointer-events:auto}
-.drivehead{position:absolute;top:0;left:0;right:0;padding:calc(var(--safe-t) + 10px) 14px 10px;background:var(--bg);display:flex;align-items:center;justify-content:space-between;z-index:2}
-.drivehead b{display:flex;align-items:center;gap:8px;font-size:17px}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(43,212,125,.2)}
-.dot.demo{background:var(--brand2);box-shadow:0 0 0 4px rgba(255,176,32,.2)}
-.drivehead small{display:block;color:var(--mute);font-size:12px;margin-left:18px}
-.audio{white-space:nowrap;font-size:14px;font-weight:600;color:var(--mute);padding:8px}
-.audio.on{color:var(--ink)}
-.drivepanel{position:absolute;left:0;right:0;bottom:0;padding:24px 12px calc(var(--safe-b) + 12px);background:linear-gradient(transparent,var(--bg) 22px);display:flex;flex-direction:column;gap:10px}
-.dcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;gap:14px;align-items:center}
-.dcard .badge{width:52px;height:52px;border-radius:15px}
-.dcard small{color:var(--mute);font-size:13px;display:block}
-.dcard .num{font-size:34px;font-weight:700;line-height:1.05}
-.dcard .num em{font-style:normal;font-size:17px;color:var(--mute);margin-left:4px}
-.dcard.zone{border-color:var(--danger)}
-.dcard.zone .badge{background:var(--danger)}
-.warn{color:var(--danger);font-weight:700;font-size:22px}
-.sign{flex:none;width:58px;height:72px;background:#fff;color:#000;border:3px solid #000;box-shadow:0 0 0 2px #fff;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1;margin-left:2px}
-.sign i{font-style:normal;font-size:9.5px;letter-spacing:.3px;text-align:center}
-.sign span{font-size:28px;margin-top:3px;font-family:"Space Grotesk"}
-.over .num{color:var(--danger)}
-.end{height:52px;border-radius:16px;background:var(--card2);font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px}
-.end i{width:12px;height:12px;background:var(--ink);border-radius:2px}
-#banner{position:absolute;z-index:3;left:12px;right:12px;top:calc(var(--safe-t) + 8px);background:linear-gradient(135deg,#FF3B4E,#D91F35);border-radius:20px;padding:16px;display:none;gap:14px;align-items:center;box-shadow:0 10px 40px rgba(242,61,79,.55);animation:drop .35s ease-out}
-#banner.show{display:flex}
-#banner .badge{background:#fff;width:56px;height:56px;border-radius:16px}
-#banner .badge path{fill:var(--danger)}
-#banner small{display:block;font-weight:600;opacity:.92}
-#banner .num{font-size:38px;font-weight:700;line-height:1}
-@keyframes drop{from{transform:translateY(-30px);opacity:0}}
-@media (prefers-reduced-motion:reduce){#banner{animation:none}}
+#guide{position:absolute;top:calc(var(--st) + 8px);left:8px;right:8px;border-radius:16px;padding:14px 16px;display:flex;gap:14px;align-items:center;color:#fff;background:#1C1C1E;box-shadow:0 6px 24px rgba(0,0,0,.35);transition:background .25s}
+#guide.alert{background:var(--danger);animation:pop .3s ease-out}
+#guide.zone{background:#B3261E}
+#guide .ico{width:48px;height:48px;background:rgba(255,255,255,.18)}
+#guide .ico svg{width:26px;height:26px}
+#gDist{font-size:34px;font-weight:700;line-height:1;letter-spacing:-.5px}
+#gDist em{font-style:normal;font-size:20px;font-weight:600;margin-left:3px;opacity:.85}
+#gStreet{font-size:16px;font-weight:600;opacity:.92;margin-top:3px}
+#gLabel{font-size:13px;font-weight:600;opacity:.75;text-transform:uppercase;letter-spacing:.3px}
+@keyframes pop{from{transform:scale(.96)}}
+@media (prefers-reduced-motion:reduce){#guide.alert{animation:none}#sheet,.mcard{transition:none}}
+#dsheet{position:absolute;left:0;right:0;bottom:0;border-radius:14px 14px 0 0;padding:6px 16px calc(var(--sb) + 14px);box-shadow:0 -2px 20px rgba(0,0,0,.14)}
+.drow{display:flex;align-items:center;gap:14px;padding-top:6px}
+.sign{flex:none;width:54px;height:66px;background:#fff;color:#000;border:2.5px solid #000;box-shadow:0 0 0 2px #fff,0 1px 6px rgba(0,0,0,.25);border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1}
+.sign i{font-style:normal;font-size:9px;letter-spacing:.3px;text-align:center}
+.sign span{font-size:26px;margin-top:3px}
+.spd{flex:1}
+#spd{font-size:40px;font-weight:700;line-height:1;letter-spacing:-1px}
+#spd em{font-style:normal;font-size:17px;font-weight:600;color:var(--mute);margin-left:3px;letter-spacing:0}
+#sNote{font-size:13px;color:var(--mute);margin-top:3px}
+.over #spd{color:var(--danger)}
+.over #sNote{color:var(--danger);font-weight:600}
+.dbtns{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.end{height:44px;padding:0 22px;border-radius:22px;background:var(--danger);color:#fff;font-weight:600}
+.mute{height:34px;padding:0 12px;border-radius:17px;background:var(--fill);font-size:14px;font-weight:600}
+#dMode{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+#dMode i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+#dMode.demo i{background:var(--brand)}
 
-.pin{width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--brand);border:2px solid #fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.5)}
-.pin svg{transform:rotate(45deg);width:17px;height:17px}
-.pin.soon{background:#56616F}
-.me{width:26px;height:26px;border-radius:50%;background:#2F8CFF;border:3px solid #fff;box-shadow:0 0 0 8px rgba(47,140,255,.25)}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--ink)}
-.leaflet-popup-content{margin:12px 14px;font:14px/1.4 Inter,sans-serif}
+/* markers */
+.pin{width:30px;height:30px;border-radius:50%;background:var(--brand);border:2.5px solid #fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.pin svg{width:15px;height:15px}
+.me{width:22px;height:22px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 7px rgba(10,132,255,.22),0 1px 4px rgba(0,0,0,.3)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--solid);color:var(--ink);box-shadow:var(--shadow)}
+.leaflet-popup-content-wrapper{border-radius:12px}
+.leaflet-popup-content{margin:10px 14px;font:15px/1.35 -apple-system,system-ui,sans-serif}
 .leaflet-popup-content small{color:var(--mute)}
 </style>
 </head>
 <body>
 <div id="map"></div>
 
-<!-- MAP TAB -->
-<section class="screen show" id="s-map" style="pointer-events:none">
-  <div class="topbar" style="pointer-events:auto">
-    <div class="brandrow">
-      <svg class="logo" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#FF7A1A"/><path d="M11 25a12 12 0 0 1 18 0" stroke="#140800" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M15 29a6.5 6.5 0 0 1 10 0" stroke="#140800" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="20" cy="14" r="4" fill="#140800"/></svg>
-      <h1>CamAlert <span>SJ</span></h1>
+<div class="brandpill glass">
+  <svg viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#FF7A1A"/><path d="M11 25a12 12 0 0 1 18 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M15 29a6.5 6.5 0 0 1 10 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="20" cy="14" r="4" fill="#fff"/></svg>
+  CamAlert <span>SJ</span>
+</div>
+<div class="ctrls" id="ctrls">
+  <div class="cgroup glass">
+    <button id="openGuide" aria-label="Guide"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 1.8a8.2 8.2 0 1 1 0 16.4 8.2 8.2 0 0 1 0-16.4zM11 10.5h2V17h-2zm1-3.6a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/></svg></button>
+    <button id="openSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4L10.7 6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.7h4l.3-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+  </div>
+  <div class="cgroup glass">
+    <button id="locate" aria-label="Show my location"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.5l7.2 2.3L12.5 20z"/></svg></button>
+  </div>
+</div>
+
+<!-- BOTTOM SHEET -->
+<div id="sheet" class="glass">
+  <div id="sheetTop">
+    <div class="grab"><i></i></div>
+    <div class="shead">
+      <label class="search"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><input id="q" type="search" placeholder="Search cameras by street" autocomplete="off"></label>
+      <div class="actions">
+        <button class="act primary" id="startDrive"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v6a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zm2.2 0h9.6l-1-3.2a1 1 0 0 0-1-.8H9.2a1 1 0 0 0-1 .8zM7.5 14a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm9 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/></svg>Start Drive</button>
+        <button class="act sec" id="demoDrive"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Demo</button>
+      </div>
     </div>
-    <div class="search">
-      <input id="q" type="search" placeholder="Search a street, like Camden" autocomplete="off">
-      <button class="iconbtn" id="locate" aria-label="Show my location">➤</button>
-    </div>
-    <div class="chips" id="chips"></div>
+  </div>
+  <div class="sbody" id="sbody">
     <div class="notice" id="notice"></div>
+    <div class="sec-h"><h2 id="listTitle">Cameras</h2><small id="count"></small></div>
+    <div class="chips" id="chips"></div>
+    <div class="list" id="list"></div>
   </div>
-  <div class="bottomdock" style="pointer-events:auto">
-    <button class="cta" id="startDrive"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="#140800" d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v6a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zm2.2 0h9.6l-1-3.2a1 1 0 0 0-1-.8H9.2a1 1 0 0 0-1 .8zM7.5 14a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm9 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/></svg>Start Drive</button>
-    <button class="link" id="demoDrive">▶ Try a demo drive</button>
-  </div>
-</section>
+</div>
 
-<!-- CAMERAS TAB -->
-<section class="screen" id="s-cams" style="background:var(--bg);z-index:600">
-  <div class="page">
-    <h2>Cameras</h2>
-    <div class="search"><input id="q2" type="search" placeholder="Search by street or area" autocomplete="off"></div>
-    <div class="chips" id="chips2"></div>
-    <div id="list"></div>
+<!-- GUIDE -->
+<div class="modal" id="mGuide"><div class="mcard">
+  <div class="mhead"><h2>Guide</h2><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="mbody">
+    <div class="gl-h">How it works</div>
+    <div class="gl"><ul>
+      <li>San José is running a speed camera pilot allowed by California law (AB 645).</li>
+      <li>22 spots with 34 cameras start on Monday, Dec 14, 2026. About 11 more spots are expected in January.</li>
+      <li>Cameras are on high-crash streets, often near schools, parks and senior centers.</li>
+      <li>A camera records a car going 11 mph or more over the posted limit.</li>
+    </ul></div>
+    <div class="foot">The posted speed limit is the law. 11 mph over is when a camera records you, not a "safe" speed.</div>
+    <div class="gl-h">Warning period</div>
+    <div class="gl"><ul>
+      <li>At first, cameras send $0 warning notices instead of tickets.</li>
+      <li>Real tickets start about 60 days after all cameras are on, likely around March 2027.</li>
+      <li>Each vehicle gets one courtesy warning for its first violation.</li>
+    </ul></div>
+    <div class="gl-h">Ticket prices (California law)</div>
+    <div class="gl fine">
+      <div class="r"><span>11–15 mph over</span><b>$50</b></div>
+      <div class="r"><span>16–25 mph over</span><b>$100</b></div>
+      <div class="r"><span>26+ mph over</span><b>$200</b></div>
+      <div class="r"><span>100 mph or faster</span><b>$500</b></div>
+    </div>
+    <div class="gl-h">Sources</div>
+    <div class="gl">
+      <div class="r"><a href="https://www.kqed.org/news/12105788/san-jose-launches-its-automated-speed-cameras-heres-where-theyll-be" target="_blank" rel="noopener">KQED, Dec 11, 2026: camera list and dates</a></div>
+      <div class="r"><a href="https://www.sanjoseca.gov/your-government/departments-offices/transportation/projects/speed-cameras-project" target="_blank" rel="noopener">City of San José: Speed Safety Cameras</a></div>
+    </div>
+    <div class="foot">Pin spots are estimated from street descriptions and may be off by a block. You can fix them in Settings.</div>
   </div>
-</section>
+</div></div>
 
-<!-- GUIDE TAB -->
-<section class="screen" id="s-guide" style="background:var(--bg);z-index:600">
-  <div class="page">
-    <h2>Guide</h2>
-    <div class="card">
-      <h3>📍 How San José's cameras work</h3>
-      <ul>
-        <li>San José is running a speed camera pilot allowed by California law (AB 645).</li>
-        <li>22 spots with 34 cameras start on Monday, Dec 14, 2026. About 11 more spots are expected in January.</li>
-        <li>Cameras are on high-crash streets, often near schools, parks and senior centers.</li>
-        <li>A camera records a car going 11 mph or more over the posted limit.</li>
-      </ul>
-      <div class="callout">The posted speed limit is the law. 11 mph over is when a camera records you, not a "safe" speed.</div>
+<!-- SETTINGS -->
+<div class="modal" id="mSet"><div class="mcard">
+  <div class="mhead"><h2>Settings</h2><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="mbody">
+    <div class="gl-h">Alerts</div>
+    <div class="gl">
+      <div class="r" style="display:block"><div style="display:flex;justify-content:space-between"><span>Warn me at</span><b id="distLabel"></b></div><input id="dist" type="range" min="150" max="800" step="50"></div>
+      <div class="r"><div>Sound<small>Chime when a camera is close</small></div><button class="sw" data-k="sound" aria-label="Sound"></button></div>
+      <div class="r"><div>Vibrate<small>Android phones only</small></div><button class="sw" data-k="vibe" aria-label="Vibrate"></button></div>
     </div>
-    <div class="card">
-      <h3>⏳ Warning period</h3>
-      <ul>
-        <li>At first, cameras send $0 warning notices instead of tickets.</li>
-        <li>Real tickets start about 60 days after all cameras are on, likely around March 2027.</li>
-        <li>Each vehicle gets one courtesy warning for its first violation.</li>
-      </ul>
+    <div class="gl-h">Camera pins</div>
+    <div class="gl">
+      <div class="r"><div>Move camera pins<small>Drag a pin on the map to fix its spot</small></div><button class="sw" data-k="drag" aria-label="Move camera pins"></button></div>
+      <div class="r"><span>Reset pins I moved</span><button class="tbtn" id="resetPins">Reset</button></div>
     </div>
-    <div class="card fines">
-      <h3>💵 Ticket prices (California law)</h3>
-      <div><b>$50</b>11–15 mph over</div>
-      <div><b>$100</b>16–25 mph over</div>
-      <div><b>$200</b>26+ mph over</div>
-      <div><b>$500</b>100 mph or faster</div>
-    </div>
-    <div class="card src">
-      <h3>📰 Sources</h3>
-      <ul>
-        <li><a href="https://www.kqed.org/news/12105788/san-jose-launches-its-automated-speed-cameras-heres-where-theyll-be" target="_blank" rel="noopener">KQED, Dec 11, 2026: camera list and dates</a></li>
-        <li><a href="https://www.sanjoseca.gov/your-government/departments-offices/transportation/projects/speed-cameras-project" target="_blank" rel="noopener">City of San José: Speed Safety Cameras</a></li>
-      </ul>
-      <div class="callout">Pin spots are estimated from street descriptions and may be off by a block. You can fix them in Settings.</div>
-    </div>
+    <div class="foot">CamAlert SJ is a school project. Set it up before you drive and keep your eyes on the road. Always follow the posted speed limit.</div>
   </div>
-</section>
-
-<!-- SETTINGS TAB -->
-<section class="screen" id="s-set" style="background:var(--bg);z-index:600">
-  <div class="page">
-    <h2>Settings</h2>
-    <div class="card">
-      <div class="set" style="display:block"><b>Warn me at <span id="distLabel"></span></b><small>How far before a camera the alert goes off</small><input id="dist" type="range" min="150" max="800" step="50"></div>
-      <div class="set"><div><b>Sound alerts</b><small>Chime when a camera is close</small></div><button class="switch" data-k="sound" aria-label="Sound alerts"></button></div>
-      <div class="set"><div><b>Vibrate</b><small>Android phones only</small></div><button class="switch" data-k="vibe" aria-label="Vibrate"></button></div>
-      <div class="set"><div><b>Move camera pins</b><small>Drag a pin on the map to fix its spot</small></div><button class="switch" data-k="drag" aria-label="Move camera pins"></button></div>
-      <div class="set"><div><b>Reset pins</b><small>Undo pins you moved</small></div><button class="btn2" id="resetPins">Reset</button></div>
-    </div>
-    <p style="color:var(--mute);font-size:13px">CamAlert SJ is a school project. Set it up before you drive and keep your eyes on the road. Always follow the posted speed limit.</p>
-  </div>
-</section>
+</div></div>
 
 <!-- DRIVE MODE -->
-<section class="screen" id="drive">
-  <div class="drivehead">
-    <div><b><i class="dot" id="dDot"></i><span id="dTitle">Driving</span></b><small id="dSub">Using your GPS</small></div>
-    <button class="audio on" id="dAudio">🔊 Alerts on</button>
+<div id="drive">
+  <div id="guide">
+    <div class="ico cam"></div>
+    <div><div id="gLabel">Next camera</div><div id="gDist">–</div><div id="gStreet"></div></div>
   </div>
-  <div id="banner">
-    <div class="badge cam"></div>
-    <div><small>Speed camera ahead</small><div class="num" id="bDist"></div><small id="bStreet"></small></div>
-  </div>
-  <div class="drivepanel">
-    <div class="dcard" id="nextCard">
-      <div class="badge cam"></div>
-      <div><small id="nLabel">Next camera</small><div class="num" id="nDist">–</div><small id="nStreet"></small></div>
-    </div>
-    <div class="dcard" id="speedCard">
+  <div id="dsheet" class="glass">
+    <div class="grab"><i></i></div>
+    <div id="dMode"><i></i><span id="dModeTxt">Driving · using your GPS</span></div>
+    <div class="drow" id="speedRow">
       <div class="sign"><i>SPEED<br>LIMIT</i><span id="limit">?</span></div>
-      <div><small id="sLabel">Your speed</small><div class="num" id="spd">–<em>mph</em></div><small id="sNote">Approximate. Always check your speedometer.</small></div>
+      <div class="spd"><div id="spd">–<em>mph</em></div><div id="sNote">Check the posted sign for the limit.</div></div>
+      <div class="dbtns"><button class="end" id="endDrive">End</button><button class="mute" id="dAudio">🔊 On</button></div>
     </div>
-    <button class="end" id="endDrive"><i></i>End Drive</button>
   </div>
-</section>
-
-<nav class="tabs" id="tabs">
-  <button class="tab on" data-s="s-map"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3 3 5.5v15.5l6-2.5 6 2.5 6-2.5V3l-6 2.5zm1 2.2 4 1.7v12l-4-1.7z"/></svg>Map</button>
-  <button class="tab" data-s="s-cams"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 4h6l1.5 2H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3.5zm3 4.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z"/></svg>Cameras</button>
-  <button class="tab" data-s="s-guide"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>Guide</button>
-  <button class="tab" data-s="s-set"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4L10.7 6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.7h4l.3-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>Settings</button>
-</nav>
+</div>
 
 <script>
 {
 // ---------- DATA ----------
 // Names: City of San José list as reported by KQED (Dec 11, 2026). Warnings start Dec 14, 2026.
 // lat/lng are HAND-PLACED ESTIMATES from the street description.
-// limit = posted speed limit in mph. null means not confirmed yet (fill in when checked).
-const CAMS = [
+// limit = posted speed limit in mph. null means not confirmed yet.
+const CAMS=[
   ["Saratoga Ave","South of Country Ln","West San José",1,37.2985,-121.9800],
   ["Saratoga Ave","South of Olga Dr","West San José",1,37.2905,-121.9870],
   ["Blossom Hill Rd","Near Calpine St","South San José",2,37.2525,-121.8410],
@@ -277,8 +292,7 @@ const CAMS = [
 
 // ---------- STORAGE ----------
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const prefs=Object.assign({dist:300,sound:true,vibe:true,drag:false},store.get("prefs",{}));
-prefs.drag=false;
+const prefs=Object.assign({dist:300,sound:true,vibe:true},store.get("prefs",{}));prefs.drag=false;
 const fixes=store.get("camFixes",{});
 CAMS.forEach(c=>{if(fixes[c.i]){c.lat=fixes[c.i][0];c.lng=fixes[c.i][1];c.fixed=true;}});
 
@@ -289,17 +303,17 @@ const todayStr=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-
 const live=c=>todayStr>=c.start;
 const statusOf=c=>live(c)?"Warning period":"Starts Dec 14";
 const camSvg='<svg viewBox="0 0 24 24"><path d="M9 4h6l1.5 2H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3.5zm3 4.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z" fill="#fff"/></svg>';
-document.querySelectorAll(".badge.cam").forEach(b=>b.innerHTML=camSvg);
+document.querySelectorAll(".cam").forEach(b=>b.innerHTML=camSvg);
 
 // ---------- MAP ----------
-const map=L.map("map",{zoomControl:false}).setView([37.305,-121.87],12);
+const map=L.map("map",{zoomControl:false}).setView([37.29,-121.87],12);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 CAMS.forEach(c=>{
-  c.m=L.marker([c.lat,c.lng],{icon:L.divIcon({className:"",html:`<div class="pin">${camSvg}</div>`,iconSize:[34,34],iconAnchor:[17,40],popupAnchor:[0,-36]})}).addTo(map);
-  c.m.bindPopup(()=>`<b>${esc(c.street)}</b><br>${esc(c.near)} · ${esc(c.area)}<br><small>${statusOf(c)} · ${c.fixed?"Spot fixed by you":"Approximate spot"}</small>`);
+  c.m=L.marker([c.lat,c.lng],{icon:L.divIcon({className:"",html:`<div class="pin">${camSvg}</div>`,iconSize:[30,30],popupAnchor:[0,-14]})}).addTo(map);
+  c.m.bindPopup(()=>`<b>${esc(c.street)}</b><br>${esc(c.near)}<br><small>${esc(c.area)} · ${statusOf(c)} · ${c.fixed?"spot fixed by you":"approximate spot"}</small>`);
   c.m.on("dragend",()=>{const p=c.m.getLatLng();c.lat=p.lat;c.lng=p.lng;c.fixed=true;fixes[c.i]=[p.lat,p.lng];store.set("camFixes",fixes);});
 });
-const me=L.marker([0,0],{icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[26,26]}),zIndexOffset:1000});
+const me=L.marker([0,0],{icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[22,22]}),zIndexOffset:1000});
 
 // ---------- HELPERS ----------
 function distM(a,b){const R=6371000,r=x=>x*Math.PI/180,dLa=r(b.lat-a.lat),dLo=r(b.lng-a.lng);const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
@@ -307,46 +321,65 @@ function fmt(m){const f=m*3.281;if(f<1000)return[String(Math.round(f/50)*50),"ft
 const fmtS=m=>fmt(m).join(" ");
 let myPos=null;
 
-// ---------- CHIPS + LIST ----------
-const filters=[["all","All"],...[...new Set(CAMS.map(c=>c.area))].map(a=>[a,a])];
-let filt="all",query="";
-const match=(c,k)=>k==="all"||c.area===k;
-function shown(){const q=query.toLowerCase();return CAMS.filter(c=>match(c,filt)&&(c.street+" "+c.near+" "+c.area).toLowerCase().includes(q));}
+// ---------- BOTTOM SHEET ----------
+const sheet=$("sheet");
+const snaps=()=>{const H=sheet.offsetHeight,peek=$("sheetTop").offsetHeight+6+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sb"))||0);return{peek,half:Math.min(H,Math.round(innerHeight*.46)),full:H};};
+let snap="half";
+function setSnap(s){snap=s;const v=snaps()[s];document.documentElement.style.setProperty("--peek",v+"px");sheet.style.transform="";}
+function shown(){const q=$("q").value.toLowerCase();return CAMS.filter(c=>(filt==="all"||c.area===filt)&&(c.street+" "+c.near+" "+c.area).toLowerCase().includes(q));}
+(function drag(){
+  let y0=null,base=0,moved=false;
+  const start=e=>{if(e.target.closest("input,button"))return;y0=e.clientY;base=snaps()[snap];moved=false;sheet.classList.add("dragging");sheet.setPointerCapture&&sheet.setPointerCapture(e.pointerId);};
+  const move=e=>{if(y0==null)return;const dy=e.clientY-y0;if(Math.abs(dy)>4)moved=true;const s=snaps();const v=Math.max(s.peek-20,Math.min(s.full,base-dy));sheet.style.transform=`translateY(${sheet.offsetHeight-v}px)`;};
+  const end=e=>{if(y0==null)return;sheet.classList.remove("dragging");const s=snaps();const cur=sheet.offsetHeight-new DOMMatrix(getComputedStyle(sheet).transform).m42;const dy=e.clientY-y0;y0=null;
+    if(!moved){setSnap(snap==="peek"?"half":snap);return;}
+    const order=["peek","half","full"];let best=order.reduce((a,b)=>Math.abs(s[a]-cur)<Math.abs(s[b]-cur)?a:b);
+    if(Math.abs(dy)>40&&best===snap){const i=order.indexOf(snap)+(dy<0?1:-1);best=order[Math.max(0,Math.min(2,i))];}
+    setSnap(best);};
+  $("sheetTop").addEventListener("pointerdown",start);
+  addEventListener("pointermove",move);addEventListener("pointerup",end);addEventListener("pointercancel",end);
+})();
+$("q").addEventListener("focus",()=>setSnap("full"));
+addEventListener("resize",()=>setSnap(snap));
+
+// ---------- LIST ----------
+let filt="all";
+const areas=["all",...new Set(CAMS.map(c=>c.area))];
 function render(){
-  const chips=filters.map(([k,l])=>`<button class="chip ${filt===k?"on":""}" data-f="${k}">${l} (${CAMS.filter(c=>match(c,k)).length})</button>`).join("");
-  $("chips").innerHTML=chips;$("chips2").innerHTML=chips;
+  $("chips").innerHTML=areas.map(a=>`<button class="chip ${filt===a?"on":""}" data-f="${esc(a)}">${a==="all"?"All":esc(a)}</button>`).join("");
   const list=shown();
   CAMS.forEach(c=>{const vis=list.includes(c);if(vis&&!map.hasLayer(c.m))c.m.addTo(map);if(!vis&&map.hasLayer(c.m))map.removeLayer(c.m);});
   const sorted=myPos?[...list].sort((a,b)=>distM(myPos,a)-distM(myPos,b)):list;
-  $("list").innerHTML=sorted.map(c=>`<div class="row" data-i="${c.i}"><div class="badge">${camSvg}</div><div class="t"><b>${esc(c.street)}</b><small>${esc(c.near)} · ${esc(c.area)}</small><span class="status">${statusOf(c)}</span></div><span class="dist">${myPos?fmtS(distM(myPos,c)):""} ›</span></div>`).join("")||`<p style="color:var(--mute)">No cameras match.</p>`;
+  $("listTitle").textContent=myPos?"Cameras Near You":"Cameras";
+  $("count").textContent=list.length+" spots";
+  $("list").innerHTML=sorted.map(c=>`<div class="row" data-i="${c.i}"><div class="ico">${camSvg}</div><div class="t"><div><b>${esc(c.street)}</b><small>${esc(c.near)} · ${esc(c.area)}</small></div><span class="d">${myPos?fmtS(distM(myPos,c)):""}</span></div></div>`).join("")||`<div class="row"><small>No cameras match.</small></div>`;
 }
 document.addEventListener("click",e=>{
-  const ch=e.target.closest(".chip");if(ch){filt=ch.dataset.f;render();}
-  const row=e.target.closest(".row[data-i]");if(row){const c=CAMS[row.dataset.i];showTab("s-map");map.setView([c.lat,c.lng],16);setTimeout(()=>c.m.openPopup(),300);}
+  const ch=e.target.closest(".chip");if(ch){filt=ch.dataset.f;render();const l=shown();if(l.length)map.fitBounds(L.latLngBounds(l.map(c=>[c.lat,c.lng])).pad(.5),{maxZoom:15,paddingBottomRight:[0,snaps()[snap]]});}
+  const row=e.target.closest(".row[data-i]");if(row){const c=CAMS[row.dataset.i];$("q").blur();setSnap("peek");map.setView([c.lat,c.lng],16);setTimeout(()=>c.m.openPopup(),350);}
+  if(e.target.closest("[data-close]"))e.target.closest(".modal").classList.remove("open");
+  if(e.target.classList.contains("modal"))e.target.classList.remove("open");
 });
-$("q").oninput=e=>{query=e.target.value;$("q2").value=query;render();const l=shown();if(query&&l.length)map.fitBounds(L.latLngBounds(l.map(c=>[c.lat,c.lng])).pad(.4),{maxZoom:15});};
-$("q2").oninput=e=>{query=e.target.value;$("q").value=query;render();};
-const notice=(t,s)=>$("notice").innerHTML=`<div class="badge">${camSvg}</div><div><b>${t}</b><small>${s}</small></div>`;
+$("q").oninput=()=>render();
+const notice=(t,s)=>$("notice").innerHTML=`<div class="ico">${camSvg}</div><div><b>${t}</b><small>${s}</small></div>`;
 notice(CAMS.some(live)?"Warning period is on":"Cameras turn on Mon, Dec 14","22 spots, 34 cameras. $0 warnings first, tickets later. More spots in January.");
-
-// ---------- TABS ----------
-function showTab(id){document.querySelectorAll("section.screen:not(#drive)").forEach(s=>s.classList.toggle("show",s.id===id));document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.s===id));if(id==="s-map")setTimeout(()=>map.invalidateSize(),50);}
-$("tabs").onclick=e=>{const t=e.target.closest(".tab");if(t)showTab(t.dataset.s);};
+$("openGuide").onclick=()=>$("mGuide").classList.add("open");
+$("openSet").onclick=()=>$("mSet").classList.add("open");
 
 // ---------- SETTINGS ----------
 function syncSettings(){
   $("dist").value=prefs.dist;$("distLabel").textContent=fmtS(prefs.dist);
-  document.querySelectorAll(".switch").forEach(s=>s.classList.toggle("on",!!prefs[s.dataset.k]));
-  $("dAudio").classList.toggle("on",prefs.sound);$("dAudio").textContent=prefs.sound?"🔊 Alerts on":"🔇 Alerts off";
+  document.querySelectorAll(".sw").forEach(s=>s.classList.toggle("on",!!prefs[s.dataset.k]));
+  $("dAudio").textContent=prefs.sound?"🔊 On":"🔇 Off";
   CAMS.forEach(c=>{if(c.m.dragging)prefs.drag?c.m.dragging.enable():c.m.dragging.disable();});
-  store.set("prefs",prefs);
+  store.set("prefs",{dist:prefs.dist,sound:prefs.sound,vibe:prefs.vibe});
 }
 $("dist").oninput=e=>{prefs.dist=+e.target.value;syncSettings();};
-document.querySelectorAll(".switch").forEach(s=>s.onclick=()=>{prefs[s.dataset.k]=!prefs[s.dataset.k];syncSettings();});
+document.querySelectorAll(".sw").forEach(s=>s.onclick=()=>{prefs[s.dataset.k]=!prefs[s.dataset.k];syncSettings();});
 $("dAudio").onclick=()=>{prefs.sound=!prefs.sound;syncSettings();};
 $("resetPins").onclick=()=>{store.set("camFixes",{});location.reload();};
 
-// ---------- ALERT SOUND ----------
+// ---------- SOUND ----------
 let ac=null;
 function unlockAudio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();}catch(e){}}
 function chime(){if(!prefs.sound||!ac)return;[0,.18,.36].forEach((t,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=[988,1319,988][k];o.connect(g);g.connect(ac.destination);const s=ac.currentTime+t;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.35,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.16);o.start(s);o.stop(s+.17);});}
@@ -356,59 +389,55 @@ let watchId=null,demoTimer=null,driving=false,last=null,lastHead=null;
 const alerted=new Set();
 function bearing(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b.lng-a.lng))*Math.cos(r(b.lat)),x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(r(b.lng-a.lng));return(Math.atan2(y,x)*180/Math.PI+360)%360;}
 const ahead=(c,pos,head)=>head==null||Math.abs(((bearing(pos,c)-head)+540)%360-180)<70;
+function placeMe(lat,lng){if(!map.hasLayer(me))me.addTo(map);me.setLatLng([lat,lng]);}
 
 function update(lat,lng,mps,head){
-  const pos={lat,lng};myPos=pos;
-  if(!map.hasLayer(me))me.addTo(map);me.setLatLng([lat,lng]);
-  if(driving)map.setView([lat,lng],Math.max(map.getZoom(),16),{animate:true});
+  const pos={lat,lng};myPos=pos;placeMe(lat,lng);
+  if(driving){const off=$("dsheet").offsetHeight/2-60;const pt=map.project([lat,lng],16).add([0,off]);map.setView(map.unproject(pt,16),16,{animate:true});}
   if(head==null||isNaN(head)){if(last&&distM(last,pos)>3)lastHead=bearing(last,pos);head=lastHead;}
   if(!last||distM(last,pos)>3)last=pos;
   const mph=mps!=null&&!isNaN(mps)&&mps>=0?Math.round(mps*2.237):null;
 
   let best=null,bd=Infinity,near=null,nd=Infinity;
-  shown().forEach(c=>{const d=distM(pos,c);if(d<nd){nd=d;near=c;}if(ahead(c,pos,head)&&d<bd){bd=d;best=c;}});
-  if(!near)return;
+  CAMS.forEach(c=>{const d=distM(pos,c);if(d<nd){nd=d;near=c;}if(ahead(c,pos,head)&&d<bd){bd=d;best=c;}});
   const inZone=nd<60;
-  const target=inZone?near:(best||near),td=inZone?nd:(best?bd:nd);
+  const t=inZone?near:(best||near),td=inZone?nd:(best?bd:nd);
+  const g=$("guide");
+  g.classList.toggle("zone",inZone);
+  $("gStreet").textContent=`${t.street} · ${t.near}`;
+  if(inZone){$("gLabel").textContent="You're in a camera zone";$("gDist").textContent=t.limit?`Stay under ${t.limit} mph`:"Watch your speed";$("gDist").style.fontSize="26px";}
+  else{const[v,u]=fmt(td);$("gLabel").textContent=td<=prefs.dist?"Speed camera ahead":"Next camera";$("gDist").innerHTML=`${v}<em>${u}</em>`;$("gDist").style.fontSize="";}
 
-  $("nextCard").classList.toggle("zone",inZone);
-  $("nStreet").textContent=`${target.street} · ${target.near}`;
-  if(inZone){$("nLabel").textContent="You're in a camera zone";$("nDist").innerHTML=`<span class="warn">${target.limit?`Stay at or under ${target.limit} mph`:"Watch your speed"}</span>`;}
-  else{const[v,u]=fmt(td);$("nLabel").textContent="Next camera";$("nDist").innerHTML=`${v}<em>${u}</em>`;}
-
-  const lim=target.limit;$("limit").textContent=lim||"?";
+  const lim=t.limit;$("limit").textContent=lim||"?";
   $("spd").innerHTML=`${mph==null?"–":mph}<em>mph</em>`;
   const over=lim&&mph!=null&&mph>lim;
-  $("speedCard").classList.toggle("over",!!over);
-  $("sNote").textContent=over?"Over the posted limit. Slow down.":lim?"Approximate. Always check your speedometer.":"Approximate. Check the posted sign for the limit.";
-  $("sNote").style.color=over?"var(--danger)":"";
+  $("speedRow").classList.toggle("over",!!over);
+  $("sNote").textContent=over?"Over the posted limit. Slow down.":lim?"Approximate. Check your speedometer.":"Check the posted sign for the limit.";
 
   CAMS.forEach(c=>{if(distM(pos,c)>prefs.dist*1.6)alerted.delete(c.i);});
-  if(td<=prefs.dist&&!inZone){
-    $("bDist").textContent=fmtS(td);$("bStreet").textContent=`${target.street} · ${target.near}`;
-    $("banner").classList.add("show");
-    if(!alerted.has(target.i)){alerted.add(target.i);chime();if(prefs.vibe&&navigator.vibrate)navigator.vibrate([250,120,250]);}
-  }else $("banner").classList.remove("show");
+  const alertNow=td<=prefs.dist&&!inZone;
+  g.classList.toggle("alert",alertNow);
+  if(alertNow&&!alerted.has(t.i)){alerted.add(t.i);chime();if(prefs.vibe&&navigator.vibrate)navigator.vibrate([250,120,250]);}
 }
 
 function enterDrive(demo){
   unlockAudio();driving=true;alerted.clear();last=null;lastHead=null;
-  $("drive").classList.add("show");$("tabs").style.display="none";$("s-map").classList.remove("show");
-  $("dTitle").textContent=demo?"Demo Drive":"Driving";$("dSub").textContent=demo?"Pretend route · GPS not used":"Using your GPS";
-  $("dDot").classList.toggle("demo",demo);
-  $("nLabel").textContent="Next camera";$("nDist").innerHTML="–";$("nStreet").textContent=demo?"":"Finding you… tap Allow if asked";
-  setTimeout(()=>map.invalidateSize(),50);
+  $("drive").classList.add("show");sheet.style.display="none";$("ctrls").style.display="none";document.querySelector(".brandpill").style.display="none";
+  document.documentElement.style.setProperty("--peek",($("dsheet").offsetHeight||150)+"px");
+  $("dMode").classList.toggle("demo",demo);$("dModeTxt").textContent=demo?"Demo drive · pretend route, GPS not used":"Driving · using your GPS";
+  $("guide").className="";$("gLabel").textContent="Next camera";$("gDist").textContent="–";$("gStreet").textContent=demo?"":"Finding you… tap Allow if asked";
 }
 function exitDrive(){
   driving=false;if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;clearInterval(demoTimer);
-  $("drive").classList.remove("show");$("banner").classList.remove("show");$("tabs").style.display="";showTab("s-map");render();
+  $("drive").classList.remove("show");sheet.style.display="";$("ctrls").style.display="";document.querySelector(".brandpill").style.display="";
+  setSnap("half");render();
 }
 $("endDrive").onclick=exitDrive;
 $("startDrive").onclick=()=>{
   enterDrive(false);
-  if(!navigator.geolocation){$("nStreet").textContent="This browser can't share location.";return;}
+  if(!navigator.geolocation){$("gStreet").textContent="This browser can't share location.";return;}
   watchId=navigator.geolocation.watchPosition(p=>update(p.coords.latitude,p.coords.longitude,p.coords.speed,p.coords.heading),
-    ()=>{$("nDist").innerHTML='<span class="warn">Location is off</span>';$("nStreet").textContent="Turn on Location for your browser, then try again. Or try the demo drive.";},
+    ()=>{$("gLabel").textContent="Location is off";$("gDist").textContent="–";$("gStreet").textContent="Turn on Location for your browser, or try the demo.";},
     {enableHighAccuracy:true,maximumAge:1000,timeout:20000});
 };
 $("demoDrive").onclick=()=>{
@@ -422,11 +451,11 @@ $("demoDrive").onclick=()=>{
 };
 $("locate").onclick=()=>{
   if(!navigator.geolocation)return;
-  navigator.geolocation.getCurrentPosition(p=>{myPos={lat:p.coords.latitude,lng:p.coords.longitude};if(!map.hasLayer(me))me.addTo(map);me.setLatLng([myPos.lat,myPos.lng]);map.setView([myPos.lat,myPos.lng],15);render();},
+  navigator.geolocation.getCurrentPosition(p=>{myPos={lat:p.coords.latitude,lng:p.coords.longitude};placeMe(myPos.lat,myPos.lng);map.setView([myPos.lat,myPos.lng],15);render();},
     ()=>notice("Location is off","Turn on Location for your browser to see cameras near you."));
 };
 
-syncSettings();render();
+syncSettings();render();setSnap("half");
 }
 </script>
 </body>
