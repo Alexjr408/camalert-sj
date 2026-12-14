@@ -83,6 +83,19 @@ html,body{height:100dvh}
 .row small{display:block;color:var(--mute);font-size:14px}
 .row .d{color:var(--mute);font-size:15px;white-space:nowrap}
 
+.sugg{margin-top:8px}
+.sugg:empty{display:none}
+.sugg .srow{padding:11px 12px;cursor:pointer}
+.sugg .srow+.srow{border-top:1px solid var(--sep)}
+.sugg .srow b{display:block;font-weight:600;font-size:16px}
+.sugg .srow small{color:var(--mute);font-size:13.5px}
+.rsum{display:flex;justify-content:space-between;align-items:flex-start;margin:4px 0 6px}
+.rtime{font-size:28px;font-weight:700;letter-spacing:-.4px}
+.rmeta{color:var(--mute);font-size:15px}
+.rfrom{color:var(--mute);font-size:14px;margin-bottom:10px}
+.rcams{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;font-weight:600;font-size:16px;background:rgba(255,122,26,.14);color:var(--ink)}
+.rcams.none{background:rgba(52,199,89,.16)}
+.rnote{color:var(--mute);font-size:12.5px;margin:12px 2px}
 /* modal sheets (guide, settings) */
 .modal{position:absolute;z-index:1200;inset:0;visibility:hidden;transition:background .3s,visibility 0s .35s;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,0);pointer-events:none;transition:background .3s}
 .modal.open{background:rgba(0,0,0,.3);pointer-events:auto;visibility:visible;transition:background .3s}
@@ -146,6 +159,7 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:8px 0 4px}
 /* markers */
 .pin{width:30px;height:30px;border-radius:50%;background:var(--brand);border:2.5px solid #fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .pin svg{width:15px;height:15px}
+.dest{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--danger);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);margin-bottom:6px}
 .me{width:22px;height:22px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 7px rgba(10,132,255,.22),0 1px 4px rgba(0,0,0,.3)}
 .maplibregl-popup-content{background:var(--solid);color:var(--ink);box-shadow:var(--shadow);border-radius:12px;padding:10px 14px;font:15px/1.35 -apple-system,system-ui,sans-serif}
 .maplibregl-popup-content small{color:var(--mute)}
@@ -176,7 +190,8 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:8px 0 4px}
   <div id="sheetTop">
     <div class="grab"><i></i></div>
     <div class="shead">
-      <label class="search"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><input id="q" type="search" placeholder="Search cameras by street" autocomplete="off"></label>
+      <label class="search"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><input id="to" type="search" placeholder="Where to? Type an address or place" autocomplete="off" enterkeyhint="search"></label>
+      <div class="list sugg" id="sugg"></div>
       <div class="actions">
         <button class="act primary" id="startDrive"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v6a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zm2.2 0h9.6l-1-3.2a1 1 0 0 0-1-.8H9.2a1 1 0 0 0-1 .8zM7.5 14a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm9 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/></svg>Start Drive</button>
         <button class="act sec" id="demoDrive"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Demo</button>
@@ -184,10 +199,24 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:8px 0 4px}
     </div>
   </div>
   <div class="sbody" id="sbody">
+    <div id="routeBox" hidden>
+      <div class="rsum">
+        <div><div class="rtime" id="rTime"></div><div class="rmeta" id="rMeta"></div></div>
+        <button class="x" id="rClear" aria-label="Clear route">✕</button>
+      </div>
+      <div class="rfrom" id="rFrom"></div>
+      <div class="rcams" id="rCams"></div>
+      <div class="actions"><button class="act primary" id="rGo">Start Route</button></div>
+      <div class="list" id="rList" style="margin-top:12px"></div>
+      <p class="rnote">Shows cameras within about 120 ft of the route. Routes come from free OpenStreetMap directions and may differ from Apple or Google Maps.</p>
+    </div>
+    <div id="home">
     <div class="notice" id="notice"></div>
     <div class="sec-h"><h2 id="listTitle">Cameras</h2><small id="count"></small></div>
+    <label class="search" style="margin-bottom:6px"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><input id="q" type="search" placeholder="Filter cameras by street" autocomplete="off"></label>
     <div class="chips" id="chips"></div>
     <div class="list" id="list"></div>
+    </div>
   </div>
 </div>
 
@@ -220,6 +249,7 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:8px 0 4px}
     <div class="gl">
       <div class="r"><a href="https://www.kqed.org/news/12105788/san-jose-launches-its-automated-speed-cameras-heres-where-theyll-be" target="_blank" rel="noopener">KQED, Dec 11, 2026: which 22 spots start Dec 14</a></div>
       <div class="r"><a href="https://geo.sanjoseca.gov/server/rest/services/DOT/DOT_TrafficSignalsParkingOpsLayers/MapServer/26" target="_blank" rel="noopener">City of San José map data: all 33 camera spots</a></div>
+      <div class="r"><span>Maps, address search and directions: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, OpenFreeMap, Photon, and the FOSSGIS routing server. <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Fix the map</a></span></div>
       <div class="r"><a href="https://www.sanjoseca.gov/your-government/departments-offices/transportation/projects/speed-cameras-project" target="_blank" rel="noopener">City of San José: Speed Safety Cameras</a></div>
     </div>
     <div class="foot">Pin spots come from the City of San José's official camera map. Each spot covers both directions of traffic.</div>
@@ -412,7 +442,7 @@ function setSnap(s){snap=s;sheet.classList.toggle("peek",s==="peek");const v=sna
 function shown(){const q=$("q").value.toLowerCase();return CAMS.filter(c=>(filt==="all"||(filt==="p1"?c.phase===1:filt==="p2"?c.phase===2:c.area===filt))&&(c.street+" "+c.near+" "+c.area).toLowerCase().includes(q));}
 (function drag(){
   let y0=null,base=0,moved=false;
-  const start=e=>{if(e.target.closest("input,button"))return;y0=e.clientY;base=snaps()[snap];moved=false;sheet.classList.add("dragging");sheet.setPointerCapture&&sheet.setPointerCapture(e.pointerId);};
+  const start=e=>{if(e.target.closest("input,button,.sugg"))return;y0=e.clientY;base=snaps()[snap];moved=false;sheet.classList.add("dragging");sheet.setPointerCapture&&sheet.setPointerCapture(e.pointerId);};
   const move=e=>{if(y0==null)return;const dy=e.clientY-y0;if(Math.abs(dy)>4)moved=true;const s=snaps();const v=Math.max(s.peek-20,Math.min(s.full,base-dy));sheet.style.transform=`translateY(${sheet.offsetHeight-v}px)`;};
   const end=e=>{if(y0==null)return;sheet.classList.remove("dragging");const s=snaps();const cur=sheet.offsetHeight-new DOMMatrix(getComputedStyle(sheet).transform).m42;const dy=e.clientY-y0;y0=null;
     if(!moved){setSnap(snap==="peek"?"half":snap);return;}
@@ -484,7 +514,11 @@ function update(lat,lng,mps,head){
   const mph=mps!=null&&!isNaN(mps)&&mps>=0?Math.round(mps*2.237):null;
 
   let best=null,bd=Infinity,near=null,nd=Infinity;
-  CAMS.forEach(c=>{const d=distM(pos,c);if(d<nd){nd=d;near=c;}if(ahead(c,pos,head)&&d<bd){bd=d;best=c;}});
+  const useRoute=route&&!demoMode;
+  const pool=useRoute?routeCams.map(h=>h.c):CAMS;
+  $("spd").innerHTML=`${mph==null?"–":mph}<em>mph</em>`;
+  pool.forEach(c=>{const d=distM(pos,c);if(d<nd){nd=d;near=c;}if(ahead(c,pos,head)&&d<bd){bd=d;best=c;}});
+  if(!near){$("gLabel").textContent="Your route";$("gDist").innerHTML="No cameras";$("gStreet").textContent="No speed cameras on this route. Drive safe!";$("guide").className="";return;}
   const inZone=nd<60;
   const t=inZone?near:(best||near),td=inZone?nd:(best?bd:nd);
   const g=$("guide");
@@ -505,11 +539,12 @@ function update(lat,lng,mps,head){
   if(alertNow&&!alerted.has(t.i)){alerted.add(t.i);chime();if(prefs.vibe&&navigator.vibrate)navigator.vibrate([250,120,250]);}
 }
 
-function enterDrive(demo){
+let demoMode=false;
+function enterDrive(demo){demoMode=demo;
   unlockAudio();driving=true;alerted.clear();last=null;lastHead=null;
   $("drive").classList.add("show");sheet.style.display="none";$("ctrls").style.display="none";document.querySelector(".brandpill").style.display="none";
   document.documentElement.style.setProperty("--peek",($("dsheet").offsetHeight||150)+"px");
-  $("dMode").classList.toggle("demo",demo);$("dModeTxt").textContent=demo?"Demo drive · pretend route, GPS not used":"Driving · using your GPS";
+  $("dMode").classList.toggle("demo",demo);$("dModeTxt").textContent=demo?"Demo drive · pretend route, GPS not used":route?`Driving to ${route.dest.a} · ${routeCams.length} camera${routeCams.length===1?"":"s"} on route`:"Driving · using your GPS";
   $("guide").className="";$("gLabel").textContent="Next camera";$("gDist").textContent="–";$("gStreet").textContent=demo?"":"Finding you… tap Allow if asked";
 }
 function exitDrive(){
@@ -539,6 +574,77 @@ $("locate").onclick=()=>{
   navigator.geolocation.getCurrentPosition(p=>{myPos={lat:p.coords.latitude,lng:p.coords.longitude};placeMe(myPos.lat,myPos.lng);map.flyTo({center:[myPos.lng,myPos.lat],zoom:15,padding:{bottom:snaps()[snap]}});render();},
     ()=>notice("Location is off","Turn on Location for your browser to see cameras near you."));
 };
+
+// ---------- ROUTES ("Where to?") ----------
+// Address search: Photon (free, OpenStreetMap). Directions: FOSSGIS OSRM server (free, OpenStreetMap).
+let route=null, routeCams=[], suggT=null, suggAbort=null;
+const toEl=$("to"), sugg=$("sugg");
+function placeLabel(pr){const line1=pr.name||[pr.housenumber,pr.street].filter(Boolean).join(" ");const line2=[pr.name&&pr.street?[pr.housenumber,pr.street].filter(Boolean).join(" "):null,pr.city||pr.district||pr.county,pr.state].filter(Boolean).join(", ");return[line1||line2,line1?line2:""];}
+async function searchPlaces(q){
+  if(suggAbort)suggAbort.abort();suggAbort=new AbortController();
+  const near=myPos||{lat:37.3,lng:-121.87};
+  const u=`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${near.lat}&lon=${near.lng}&bbox=-122.3,36.9,-121.3,37.7&lang=en`;
+  try{const r=await fetch(u,{signal:suggAbort.signal});const j=await r.json();return(j.features||[]).map(f=>{const[a,b]=placeLabel(f.properties||{});return{a,b,lng:f.geometry.coordinates[0],lat:f.geometry.coordinates[1]};});}
+  catch(e){if(e.name==="AbortError")throw e;
+    // backup: Nominatim
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&viewbox=-122.3,37.7,-121.3,36.9&q=${encodeURIComponent(q)}`);const j=await r.json();
+    return j.map(x=>{const parts=x.display_name.split(", ");return{a:parts[0]+(parts[1]&&/^\d/.test(parts[0])?" "+parts[1]:""),b:parts.slice(1,4).join(", "),lat:+x.lat,lng:+x.lon};});}
+}
+toEl.addEventListener("focus",()=>setSnap("full"));
+toEl.addEventListener("input",()=>{clearTimeout(suggT);const q=toEl.value.trim();if(q.length<3){sugg.innerHTML="";return;}
+  suggT=setTimeout(async()=>{try{const res=await searchPlaces(q);sugg.innerHTML=res.length?res.map((r,i)=>`<div class="srow" data-k="${i}"><b>${esc(r.a)}</b><small>${esc(r.b)}</small></div>`).join(""):`<div class="srow"><small>No places found. Try adding the city, like "San Jose".</small></div>`;sugg._res=res;}catch(e){if(e.name!=="AbortError")sugg.innerHTML=`<div class="srow"><small>Couldn't search right now. Check your internet and try again.</small></div>`;}},350);});
+toEl.addEventListener("keydown",e=>{if(e.key==="Enter"){const f=sugg.querySelector(".srow[data-k]");if(f)f.click();}});
+sugg.addEventListener("click",e=>{const row=e.target.closest(".srow[data-k]");if(!row)return;const d=sugg._res[+row.dataset.k];toEl.value=d.a;toEl.blur();sugg.innerHTML="";planRoute(d);});
+
+function getMyPos(){return new Promise(res=>{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude}),()=>res(null),{enableHighAccuracy:true,timeout:10000,maximumAge:30000});});}
+// distance from point to a line segment, in meters (flat-earth is fine at this size)
+function segDist(p,a,b){const k=111320,kx=k*Math.cos(p.lat*Math.PI/180);const ax=(a[0]-p.lng)*kx,ay=(a[1]-p.lat)*k,bx=(b[0]-p.lng)*kx,by=(b[1]-p.lat)*k;const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));const x=ax+t*dx,y=ay+t*dy;return{d:Math.hypot(x,y),t};}
+function camsOnRoute(coords){
+  const cum=[0];for(let i=1;i<coords.length;i++)cum.push(cum[i-1]+distM({lat:coords[i-1][1],lng:coords[i-1][0]},{lat:coords[i][1],lng:coords[i][0]}));
+  const hits=[];
+  CAMS.forEach(c=>{let best=null;for(let i=0;i<coords.length-1;i++){const r=segDist(c,coords[i],coords[i+1]);if(!best||r.d<best.d)best={d:r.d,along:cum[i]+r.t*(cum[i+1]-cum[i])};}
+    if(best&&best.d<=36)hits.push({c,along:best.along});});
+  return hits.sort((a,b)=>a.along-b.along);
+}
+async function fetchRoute(from,to){
+  const path=`${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&alternatives=false&steps=false`;
+  const urls=[`https://routing.openstreetmap.de/routed-car/route/v1/driving/${path}`,`https://router.project-osrm.org/route/v1/driving/${path}`];
+  for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;const j=await r.json();if(j.routes&&j.routes[0])return j.routes[0];}catch(e){}}
+  throw new Error("no route");
+}
+function drawRoute(coords){
+  const data={type:"Feature",geometry:{type:"LineString",coordinates:coords}};
+  if(map.getSource("route")){map.getSource("route").setData(data);return;}
+  const before=map.getLayer("clusters")?"clusters":undefined;
+  map.addSource("route",{type:"geojson",data});
+  map.addLayer({id:"route-case",type:"line",source:"route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#0060D0","line-width":["interpolate",["linear"],["zoom"],10,6,16,13]}},before);
+  map.addLayer({id:"route-line",type:"line",source:"route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#0A84FF","line-width":["interpolate",["linear"],["zoom"],10,4,16,9]}},before);
+}
+function clearRoute(){route=null;routeCams=[];if(map.getSource("route"))map.getSource("route").setData({type:"FeatureCollection",features:[]});$("routeBox").hidden=true;$("home").hidden=false;toEl.value="";if(destMarker)destMarker.remove();setSnap("half");}
+let destMarker=null;
+const fmtTime=s=>{const m=Math.round(s/60);return m<60?`${m} min`:`${Math.floor(m/60)} hr ${m%60} min`;};
+async function planRoute(dest){
+  $("home").hidden=true;$("routeBox").hidden=false;$("rList").innerHTML="";
+  $("rTime").textContent="Finding route…";$("rMeta").textContent="";$("rCams").textContent="";$("rCams").className="rcams";
+  const from=myPos&&!driving?myPos:await getMyPos();
+  if(!from){$("rTime").textContent="Turn on Location";$("rMeta").textContent="Routes start from where you are. Allow location for this site, then try again.";return;}
+  myPos=from;placeMe(from.lat,from.lng);
+  let r;try{r=await fetchRoute(from,dest);}catch(e){$("rTime").textContent="No route found";$("rMeta").textContent="The free directions service didn't answer. Try again in a moment.";return;}
+  const coords=r.geometry.coordinates;route={coords,dest,dist:r.distance,dur:r.duration};
+  routeCams=camsOnRoute(coords);
+  drawRoute(coords);
+  if(destMarker)destMarker.remove();const de=document.createElement("div");de.className="dest";destMarker=new maplibregl.Marker({element:de,anchor:"bottom"}).setLngLat([dest.lng,dest.lat]).addTo(map);
+  const b=new maplibregl.LngLatBounds();coords.forEach(c=>b.extend(c));
+  setSnap("half");map.fitBounds(b,{padding:{top:90,left:40,right:70,bottom:snaps().half+30},maxZoom:16});
+  $("rTime").textContent=fmtTime(r.duration);$("rMeta").textContent=`${(r.distance/1609.34).toFixed(1)} mi · to ${dest.a}`;
+  $("rFrom").textContent="From your location";
+  const n=routeCams.length,n1=routeCams.filter(h=>h.c.phase===1).length;
+  $("rCams").className="rcams"+(n?"":" none");
+  $("rCams").innerHTML=n?`<span class="ico">${camSvg}</span><span>${n} speed camera${n>1?"s":""} on this route${n1<n?` (${n-n1} start in January)`:""}</span>`:`<span>✓ No speed cameras on this route</span>`;
+  $("rList").innerHTML=routeCams.map(h=>`<div class="row" data-i="${h.c.i}"><div class="ico" style="${h.c.phase===2?"background:#8E8E93":""}">${camSvg}</div><div class="t"><div><b>${esc(h.c.street)}</b><small>${esc(h.c.near)} · ${statusOf(h.c)}</small></div><span class="d">in ${fmtS(h.along)}</span></div></div>`).join("");
+}
+$("rClear").onclick=clearRoute;
+$("rGo").onclick=()=>$("startDrive").click();
 
 syncSettings();render();setSnap("half");
 }
