@@ -249,7 +249,7 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:8px 0 4px}
     <div class="gl">
       <div class="r"><a href="https://www.kqed.org/news/12105788/san-jose-launches-its-automated-speed-cameras-heres-where-theyll-be" target="_blank" rel="noopener">KQED, Dec 11, 2026: which 22 spots start Dec 14</a></div>
       <div class="r"><a href="https://geo.sanjoseca.gov/server/rest/services/DOT/DOT_TrafficSignalsParkingOpsLayers/MapServer/26" target="_blank" rel="noopener">City of San José map data: all 33 camera spots</a></div>
-      <div class="r"><span>Maps, address search and directions: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, OpenFreeMap, Photon, and the FOSSGIS routing server. <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Fix the map</a></span></div>
+      <div class="r"><span>Maps, address search, directions and speed limits: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, OpenFreeMap, Photon, and the FOSSGIS routing server. <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Fix the map</a></span></div>
       <div class="r"><a href="https://www.sanjoseca.gov/your-government/departments-offices/transportation/projects/speed-cameras-project" target="_blank" rel="noopener">City of San José: Speed Safety Cameras</a></div>
     </div>
     <div class="foot">Pin spots come from the City of San José's official camera map. Each spot covers both directions of traffic.</div>
@@ -263,7 +263,9 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:8px 0 4px}
     <div class="gl-h">Alerts</div>
     <div class="gl">
       <div class="r" style="display:block"><div style="display:flex;justify-content:space-between"><span>Warn me at</span><b id="distLabel"></b></div><input id="dist" type="range" min="150" max="800" step="50"></div>
-      <div class="r"><div>Sound<small>Chime when a camera is close</small></div><button class="sw" data-k="sound" aria-label="Sound"></button></div>
+      <div class="r"><div>Chime<small>Plays through Bluetooth, even on silent</small></div><button class="sw" data-k="sound" aria-label="Sound"></button></div>
+      <div class="r"><div>Spoken alerts<small>Says "Speed camera ahead" out loud</small></div><button class="sw" data-k="voice" aria-label="Spoken alerts"></button></div>
+      <div class="r"><span>Test the alert sound</span><button class="tbtn" id="testSound">Play</button></div>
       <div class="r"><div>Vibrate<small>Android phones only</small></div><button class="sw" data-k="vibe" aria-label="Vibrate"></button></div>
     </div>
     <div class="gl-h">Camera pins</div>
@@ -337,7 +339,7 @@ const CAMS=[
 
 // ---------- STORAGE ----------
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const prefs=Object.assign({dist:300,sound:true,vibe:true},store.get("prefs",{}));prefs.drag=false;
+const prefs=Object.assign({dist:300,sound:true,voice:true,vibe:true},store.get("prefs",{}));prefs.drag=false;
 const fixes=store.get("camFixes2",{});
 CAMS.forEach(c=>{if(fixes[c.i]){c.lat=fixes[c.i][0];c.lng=fixes[c.i][1];c.fixed=true;}});
 
@@ -487,7 +489,7 @@ function syncSettings(){
   document.querySelectorAll(".sw").forEach(s=>s.classList.toggle("on",!!prefs[s.dataset.k]));
   $("dAudio").textContent=prefs.sound?"🔊 On":"🔇 Off";
   if(dragOn!==prefs.drag){dragOn=prefs.drag;if(map.loaded())setDragMode(dragOn);else map.once("load",()=>setDragMode(dragOn));}
-  store.set("prefs",{dist:prefs.dist,sound:prefs.sound,vibe:prefs.vibe});
+  store.set("prefs",{dist:prefs.dist,sound:prefs.sound,voice:prefs.voice,vibe:prefs.vibe});
 }
 $("dist").oninput=e=>{prefs.dist=+e.target.value;syncSettings();};
 document.querySelectorAll(".sw").forEach(s=>s.onclick=()=>{prefs[s.dataset.k]=!prefs[s.dataset.k];syncSettings();});
@@ -495,9 +497,35 @@ $("dAudio").onclick=()=>{prefs.sound=!prefs.sound;syncSettings();};
 $("resetPins").onclick=()=>{store.set("camFixes2",{});location.reload();};
 
 // ---------- SOUND ----------
-let ac=null;
-function unlockAudio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();}catch(e){}}
-function chime(){if(!prefs.sound||!ac)return;[0,.18,.36].forEach((t,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=[988,1319,988][k];o.connect(g);g.connect(ac.destination);const s=ac.currentTime+t;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.35,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.16);o.start(s);o.stop(s+.17);});}
+// iPhones mute Web Audio when the side switch is on silent, and only allow sound after a tap.
+// So the chime is a real audio file (plays as media, like music, which goes to Bluetooth and ignores the silent switch),
+// "unlocked" by the Start Drive tap. A spoken alert is added with the phone's built-in voice.
+function makeChime(){
+  const sr=22050,notes=[[988,0],[1319,.18],[988,.36]],len=Math.floor(sr*.62),buf=new ArrayBuffer(44+len*2),v=new DataView(buf);
+  const w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i));};
+  w(0,"RIFF");v.setUint32(4,36+len*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,len*2,true);
+  for(let i=0;i<len;i++){const t=i/sr;let x=0;notes.forEach(([f,st])=>{const d=t-st;if(d>=0&&d<.2){const env=Math.min(1,d/.01)*Math.exp(-d*14);x+=Math.sin(2*Math.PI*f*d)*env;}});v.setInt16(44+i*2,Math.max(-1,Math.min(1,x*.8))*32767,true);}
+  return URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+}
+const sfx=new Audio(makeChime());sfx.preload="auto";sfx.setAttribute("playsinline","");
+let ac=null,unlocked=false;
+function unlockAudio(){
+  if(!unlocked){sfx.muted=true;const pr=sfx.play();if(pr)pr.then(()=>{sfx.pause();sfx.currentTime=0;sfx.muted=false;unlocked=true;}).catch(()=>{sfx.muted=false;});}
+  try{if("speechSynthesis" in window){const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u);}}catch(e){}
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();}catch(e){}
+}
+function beepFallback(){if(!ac)return;[0,.18,.36].forEach((t,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=[988,1319,988][k];o.connect(g);g.connect(ac.destination);const s=ac.currentTime+t;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.35,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.16);o.start(s);o.stop(s+.17);});}
+const spokenStreet=s=>s.replace(/\bAve\b/,"Avenue").replace(/\bRd\b/,"Road").replace(/\bLn\b/,"Lane").replace(/\bBlvd\b/,"Boulevard").replace(/\bSt\b/,"Street").replace(/^N /,"North ").replace(/^S /,"South ").replace(/^E /,"East ");
+function say(text){if(!prefs.voice||!("speechSynthesis" in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=1.02;u.volume=1;speechSynthesis.speak(u);}catch(e){}}
+function chime(cam,meters){
+  if(prefs.sound){sfx.currentTime=0;const pr=sfx.play();if(pr)pr.catch(beepFallback);}
+  if(cam){const[v,u]=fmt(meters);setTimeout(()=>say(`Speed camera ahead, ${v} ${u==="mi"?"miles":"feet"}, on ${spokenStreet(cam.street)}.`),prefs.sound?750:0);}
+}
+// keep the screen on while driving (so the page keeps running)
+let wakeLock=null;
+async function keepAwake(on){try{if(on&&"wakeLock" in navigator){wakeLock=await navigator.wakeLock.request("screen");}else if(!on&&wakeLock){await wakeLock.release();wakeLock=null;}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&driving)keepAwake(true);});
+$("testSound").onclick=()=>{unlockAudio();setTimeout(()=>chime({street:"Camden Ave"},274),150);};
 
 // ---------- DRIVE ----------
 let watchId=null,demoTimer=null,driving=false,last=null,lastHead=null;
@@ -505,6 +533,30 @@ const alerted=new Set();
 function bearing(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b.lng-a.lng))*Math.cos(r(b.lat)),x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(r(b.lng-a.lng));return(Math.atan2(y,x)*180/Math.PI+360)%360;}
 const ahead=(c,pos,head)=>head==null||Math.abs(((bearing(pos,c)-head)+540)%360-180)<70;
 function placeMe(lat,lng){me.setLngLat([lng,lat]);if(!meOn){me.addTo(map);meOn=true;}}
+
+// ---------- SPEED LIMIT of the road you're on ----------
+// Free OpenStreetMap data through the Overpass API. Looked up again after you move about 150 m.
+let curLimit=null,limBusy=false,limAt=null,limTime=0;
+const OVERPASS=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+function parseMax(v){if(!v)return null;const m=String(v).match(/(\d+)\s*(mph)?/i);if(!m)return null;const n=+m[1];return m[2]?n:Math.round(n/1.609/5)*5;}
+async function limitCheck(pos,head){
+  if(limBusy)return;const now=Date.now();
+  if(limAt&&distM(limAt,pos)<150&&now-limTime<60000)return;
+  if(limAt&&now-limTime<4000)return;
+  limBusy=true;limAt=pos;limTime=now;
+  const q=`[out:json][timeout:8];way(around:30,${pos.lat.toFixed(6)},${pos.lng.toFixed(6)})[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$"];out tags geom;`;
+  try{
+    let j=null;for(const u of OVERPASS){try{const r=await fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});if(r.ok){j=await r.json();break;}}catch(e){}}
+    if(!j)return;
+    let best=null;
+    (j.elements||[]).forEach(w=>{const g=w.geometry||[];for(let i=0;i<g.length-1;i++){const a=[g[i].lon,g[i].lat],b=[g[i+1].lon,g[i+1].lat];const r=segDist(pos,a,b);let score=r.d;
+      if(head!=null){const br=bearing({lat:g[i].lat,lng:g[i].lon},{lat:g[i+1].lat,lng:g[i+1].lon});const diff=Math.abs(((br-head)+540)%360-180);score+=Math.min(diff,180-diff)>35?25:0;}
+      if(!best||score<best.score)best={score,w};}});
+    if(!best){curLimit=null;return;}
+    const tg=best.w.tags||{};const mph=parseMax(tg.maxspeed)||parseMax(tg["maxspeed:forward"])||parseMax(tg["maxspeed:backward"]);
+    curLimit=mph?{mph,road:tg.name||tg.ref||"this road"}:null;
+  }finally{limBusy=false;}
+}
 
 function update(lat,lng,mps,head){
   const pos={lat,lng};myPos=pos;placeMe(lat,lng);
@@ -518,7 +570,7 @@ function update(lat,lng,mps,head){
   const pool=useRoute?routeCams.map(h=>h.c):CAMS;
   $("spd").innerHTML=`${mph==null?"–":mph}<em>mph</em>`;
   pool.forEach(c=>{const d=distM(pos,c);if(d<nd){nd=d;near=c;}if(ahead(c,pos,head)&&d<bd){bd=d;best=c;}});
-  if(!near){$("gLabel").textContent="Your route";$("gDist").innerHTML="No cameras";$("gStreet").textContent="No speed cameras on this route. Drive safe!";$("guide").className="";return;}
+  if(!near){limitCheck(pos,head);$("limit").textContent=curLimit?curLimit.mph:"?";$("sNote").textContent=curLimit?`Limit on ${curLimit.road}. Always follow posted signs.`:"Limit not known here. Check the posted sign.";const o=curLimit&&mph!=null&&mph>curLimit.mph;$("speedRow").classList.toggle("over",!!o);if(o)$("sNote").textContent="Over the posted limit. Slow down.";$("gLabel").textContent="Your route";$("gDist").innerHTML="No cameras";$("gStreet").textContent="No speed cameras on this route. Drive safe!";$("guide").className="";return;}
   const inZone=nd<60;
   const t=inZone?near:(best||near),td=inZone?nd:(best?bd:nd);
   const g=$("guide");
@@ -527,28 +579,29 @@ function update(lat,lng,mps,head){
   if(inZone){$("gLabel").textContent="You're in a camera zone";$("gDist").textContent=t.limit?`Stay under ${t.limit} mph`:"Watch your speed";$("gDist").style.fontSize="26px";}
   else{const[v,u]=fmt(td);$("gLabel").textContent=td<=prefs.dist?"Speed camera ahead":"Next camera";$("gDist").innerHTML=`${v}<em>${u}</em>`;$("gDist").style.fontSize="";}
 
-  const lim=t.limit;$("limit").textContent=lim||"?";
+  limitCheck(pos,head);
+  const lim=curLimit?curLimit.mph:t.limit;$("limit").textContent=lim||"?";
   $("spd").innerHTML=`${mph==null?"–":mph}<em>mph</em>`;
   const over=lim&&mph!=null&&mph>lim;
   $("speedRow").classList.toggle("over",!!over);
-  $("sNote").textContent=over?"Over the posted limit. Slow down.":lim?"Approximate. Check your speedometer.":"Check the posted sign for the limit.";
+  $("sNote").textContent=over?"Over the posted limit. Slow down.":lim?`Limit on ${curLimit&&curLimit.road||t.street}. Always follow posted signs.`:"Limit not known here. Check the posted sign.";
 
   CAMS.forEach(c=>{if(distM(pos,c)>prefs.dist*1.6)alerted.delete(c.i);});
   const alertNow=td<=prefs.dist&&!inZone;
   g.classList.toggle("alert",alertNow);
-  if(alertNow&&!alerted.has(t.i)){alerted.add(t.i);chime();if(prefs.vibe&&navigator.vibrate)navigator.vibrate([250,120,250]);}
+  if(alertNow&&!alerted.has(t.i)){alerted.add(t.i);chime(t,td);if(prefs.vibe&&navigator.vibrate)navigator.vibrate([250,120,250]);}
 }
 
 let demoMode=false;
-function enterDrive(demo){demoMode=demo;
-  unlockAudio();driving=true;alerted.clear();last=null;lastHead=null;
+function enterDrive(demo){demoMode=demo;curLimit=null;limAt=null;
+  unlockAudio();keepAwake(true);driving=true;alerted.clear();last=null;lastHead=null;
   $("drive").classList.add("show");sheet.style.display="none";$("ctrls").style.display="none";document.querySelector(".brandpill").style.display="none";
   document.documentElement.style.setProperty("--peek",($("dsheet").offsetHeight||150)+"px");
   $("dMode").classList.toggle("demo",demo);$("dModeTxt").textContent=demo?"Demo drive · pretend route, GPS not used":route?`Driving to ${route.dest.a} · ${routeCams.length} camera${routeCams.length===1?"":"s"} on route`:"Driving · using your GPS";
   $("guide").className="";$("gLabel").textContent="Next camera";$("gDist").textContent="–";$("gStreet").textContent=demo?"":"Finding you… tap Allow if asked";
 }
 function exitDrive(){
-  driving=false;if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;clearInterval(demoTimer);
+  driving=false;keepAwake(false);try{speechSynthesis.cancel()}catch(e){}if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;clearInterval(demoTimer);
   $("drive").classList.remove("show");sheet.style.display="";$("ctrls").style.display="";document.querySelector(".brandpill").style.display="";
   map.easeTo({pitch:0,bearing:0,zoom:12,padding:{top:0,bottom:0}});setSnap("half");render();
 }
