@@ -332,7 +332,7 @@ const CAMS=[
   ["#18","McLaughlin Ave","near Cheswick Dr","Central San José",7,37.309709,-121.831263,"NB/SB",2],
   ["#22","Monterey Rd","near Grandwell Way","South San José",2,37.250797,-121.794339,"NB/SB",2],
   ["#25","Santa Teresa Blvd","near Cheltenham Pl","Almaden & Santa Teresa",10,37.222363,-121.76347,"NB/SB",2],
-  ["#28","Story Rd","near McCreery Ave","East San José",5,37.343914,-121.837175,"EB/WB",2],
+  ["#28","Story Rd","near McCreery Ave","East San José",5,37.343650,-121.837571,"EB/WB",2] /* moved ~150 ft west toward King Rd from city point 37.343914,-121.837175, per driver report Dec 17, 2026 */,
   ["#29","Story Rd","near Coyote Creek","Central San José",7,37.326719,-121.863236,"EB/WB",2],
   ["#32","White Rd","near Westgrove Ln","Evergreen",8,37.318049,-121.79408,"NB/SB",2],
 ].map(([no,street,near,area,d,lat,lng,dir,phase],i)=>({i,no,street,near:near[0].toUpperCase()+near.slice(1),area,d,lat,lng,dir,phase,limit:null,start:phase===1?"2026-12-14":"2027-01-31"}));
